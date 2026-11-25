@@ -71,6 +71,13 @@ export async function signOutUser() {
   await A.signOut(auth)
 }
 
+// 급식알리미(윈도우 위젯)가 할 일을 같이 쓰도록 건네는 연결 코드 — 이 계정의 새로 고침 토큰
+export async function linkCode() {
+  const { auth } = await fb()
+  const u = auth.currentUser
+  return u && u.refreshToken ? 'JINDO1:' + u.refreshToken : null
+}
+
 // cb(remote | null, meta) — remote = { json, device, updatedAt(ms) }
 export async function subscribeRemote(uid, cb, onError) {
   const { F, db } = await fb()

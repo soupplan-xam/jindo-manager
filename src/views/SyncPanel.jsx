@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import Modal from './Modal.jsx'
 import { GREEN, INK, SUB, FAINT, LINE, WARN, RED } from '../logic.js'
-import { signIn, signOutUser } from '../sync.js'
+import { signIn, signOutUser, linkCode } from '../sync.js'
 
 const STATUS = {
   loading: { t: '확인 중', c: FAINT },
@@ -41,6 +41,18 @@ export function SyncButton({ sync, onClick, compact }) {
 export function SyncModal({ sync, onClose }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const [copied, setCopied] = useState('')
+  const copyLink = async () => {
+    setCopied('')
+    try {
+      const code = await linkCode()
+      if (!code) throw new Error('no user')
+      await navigator.clipboard.writeText(code)
+      setCopied('ok')
+    } catch {
+      setCopied('fail')
+    }
+  }
   const st = STATUS[sync.status] || STATUS.loading
   const login = async () => {
     setErr('')
@@ -84,6 +96,25 @@ export function SyncModal({ sync, onClose }) {
           <p style={{ margin: '14px 0 0', fontSize: 12.5, color: FAINT, lineHeight: 1.6 }}>
             휴대폰에서 이 주소를 열고 같은 구글 계정으로 로그인하면 됩니다. 화면 배치(나눔 비율 등)는 기기마다 따로 둡니다.
           </p>
+          <div style={{ marginTop: 14, padding: '11px 13px', border: '1px solid ' + LINE, borderRadius: 8, background: '#F7FBFE' }}>
+            <div style={{ fontSize: 13, fontWeight: 700 }}>급식알리미 할 일 연동</div>
+            <div style={{ marginTop: 4, fontSize: 12, color: SUB, lineHeight: 1.55 }}>
+              코드를 복사해 급식알리미 설정 → 할 일에 붙여 넣으면, 위젯의 할 일 탭과 이 할 일이 같이 바뀝니다.
+            </div>
+            <button
+              onClick={copyLink}
+              style={{
+                marginTop: 9, border: '1px solid ' + GREEN, background: '#FFFFFF', color: GREEN, borderRadius: 7,
+                padding: '6px 11px', fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              {copied === 'ok' ? '복사했어요 ✓' : '급식알리미 연결 코드 복사'}
+            </button>
+            {copied === 'fail' && <div role="alert" style={{ marginTop: 6, fontSize: 12, color: RED }}>복사하지 못했습니다. 다시 로그인한 뒤 해 보세요.</div>}
+            <div style={{ marginTop: 7, fontSize: 11.5, color: WARN, lineHeight: 1.5 }}>
+              이 코드는 내 진도계획표에 들어가는 열쇠예요. 급식알리미 설정에만 붙여 넣고 다른 사람에게 보내지 마세요.
+            </div>
+          </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 16 }}>
             <button
               onClick={() => signOutUser().then(onClose)}
