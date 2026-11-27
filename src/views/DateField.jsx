@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, RED, fromISO, toISO } from '../logic.js'
 import { parseDateText, formatDateText, shiftRange } from '../dateText.js'
 import useWindowWidth from '../useWindowWidth.js'
@@ -201,7 +202,8 @@ function CalendarPopover({ anchor, start, end, min, range = false, onPick, onClo
     onPick(s, e)
   }
 
-  return (
+  // body에 바로 그린다 — 유리 효과(backdrop-filter) 카드 안에서는 position: fixed가 화면이 아니라 카드 기준이 되어 엉뚱한 곳에 뜬다
+  return createPortal(
     <div
       ref={box}
       role="dialog"
@@ -257,7 +259,8 @@ function CalendarPopover({ anchor, start, end, min, range = false, onPick, onClo
         <span style={{ flex: 1 }}>{range ? (first ? '종료일을 누르세요' : '시작일을 누르세요') : '날짜를 누르세요'}</span>
         <button type="button" onClick={() => setYm({ y: new Date().getFullYear(), m: new Date().getMonth() })} style={{ border: 'none', background: 'none', color: GREEN, fontSize: 12, fontWeight: 700, cursor: 'pointer', padding: 2 }}>오늘로</button>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
