@@ -184,6 +184,7 @@ html.widget-clear body::before { display: none !important; }
 /* ---- 파스텔 테마 ----
    한 가지 옅은 바탕색 위에 흰 카드. 카드는 둥글게, 그림자는 바탕색이 살짝 비치게. 탭은 바탕색 띠 위에 흰 칸이 볼록. */
 :root.pastel body { background: var(--page); }
+:root.pastel { --off-bg: color-mix(in srgb, var(--tabbar) 75%, #FFFFFF); } /* 달력 쉬는 날 */
 :root.pastel body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:

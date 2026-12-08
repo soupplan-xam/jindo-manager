@@ -194,7 +194,7 @@ export default function MonthCalendar({ data, setData, setSnack }) {
                 style={{
                   minHeight: cellH, minWidth: 0, padding: isMobile ? '4px 4px' : '6px 7px', boxSizing: 'border-box', cursor: paint ? 'crosshair' : 'pointer',
                   borderTop: wi ? '1px solid ' + LINE_SOFT : 'none', borderLeft: i ? '1px solid ' + LINE_SOFT : 'none',
-                  background: colors[iso] || (autoOff && offReason(iso, i) ? OFF_BG : out ? '#F9FAFB' : '#FFFFFF'),
+                  background: colors[iso] || (autoOff && offReason(iso, i) ? 'var(--off-bg, ' + OFF_BG + ')' : out ? '#F9FAFB' : '#FFFFFF'),
                   boxShadow: isSel ? 'inset 0 0 0 2px ' + GREEN : 'none',
                   opacity: out ? 0.6 : 1, overflow: 'hidden',
                 }}
@@ -208,6 +208,7 @@ export default function MonthCalendar({ data, setData, setSnack }) {
                   >
                     {d.getDate()}
                   </span>
+                  {tds.length > 0 && <DayStar left={tds.filter(t => !t.done).length} small={isMobile} />}
                   {!isMobile && (hol || term) && (
                     <span style={{ fontSize: 11, fontWeight: 700, color: hol ? RED : TERM, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {[hol, term].filter(Boolean).join(' · ')}
@@ -276,11 +277,25 @@ export default function MonthCalendar({ data, setData, setSnack }) {
         </div>
       )}
       <div style={{ marginTop: 14, fontSize: 12.5, fontWeight: 700, color: SUB }}>할 일</div>
+      {(() => {
+        const all = [...selTodos, ...selLate]
+        if (!all.length) return null
+        const done = all.filter(t => t.done).length
+        return (
+          <div style={{ marginTop: 6 }}>
+            <div style={{ fontSize: 11.5, color: FAINT }}>{all.length}개 중 {done}개 완료</div>
+            <div role="progressbar" aria-valuemin={0} aria-valuemax={all.length} aria-valuenow={done} aria-label="할 일 완료"
+              style={{ marginTop: 4, height: 5, borderRadius: 99, background: 'var(--accent-soft)', overflow: 'hidden' }}>
+              <div style={{ width: (done / all.length * 100) + '%', height: '100%', borderRadius: 99, background: GREEN, transition: 'width 250ms' }} />
+            </div>
+          </div>
+        )
+      })()}
       <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column' }}>
         {selTodos.length === 0 && selLate.length === 0 && <div style={{ fontSize: 13, color: FAINT, padding: '4px 0' }}>아직 없습니다.</div>}
         {[...selTodos.map(t => ({ t, from: sel })), ...selLate.map(t => ({ t, from: t.from }))].map(({ t, from }) => (
           <div key={from + t.id} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '6px 0', borderBottom: '1px solid ' + LINE_SOFT }}>
-            <input type="checkbox" checked={t.done} onChange={() => toggle(t.id, from)} aria-label={t.text + (t.done ? ' 완료 취소' : ' 완료')} style={{ accentColor: GREEN, width: 16, height: 16, margin: 0, flex: 'none' }} />
+            <RoundCheck checked={t.done} onChange={() => toggle(t.id, from)} label={t.text + (t.done ? ' 완료 취소' : ' 완료')} />
             {itemEdit && itemEdit.id === t.id && itemEdit.from === from ? (
               <input autoFocus aria-label="할 일 고치기" value={itemEdit.text} onChange={e => setItemEdit({ ...itemEdit, text: e.target.value })} onFocus={e => e.target.select()}
                 onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); commitItem() } if (e.key === 'Escape') setItemEdit(null) }}
@@ -404,3 +419,35 @@ export default function MonthCalendar({ data, setData, setSnack }) {
 }
 
 const navBtn = { border: 'none', background: 'none', width: 32, height: 32, borderRadius: 8, cursor: 'pointer', fontSize: 22, color: SUB, lineHeight: 1 }
+
+// 달력 칸의 할 일 표시 — 남은 게 있으면 ☆개수, 다 끝냈으면 ★
+function DayStar({ left, small }) {
+  const sz = small ? 9 : 11
+  return (
+    <span title={left ? '남은 할 일 ' + left + '개' : '할 일 모두 완료'}
+      style={{ marginLeft: 'auto', order: 9, flex: 'none', display: 'inline-flex', alignItems: 'center', gap: 1, color: GREEN, fontSize: small ? 9 : 10.5, fontWeight: 700, lineHeight: 1, alignSelf: 'center' }}>
+      <svg width={sz} height={sz} viewBox="0 0 24 24" aria-hidden="true" fill={left ? 'none' : 'currentColor'} stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round">
+        <path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" />
+      </svg>
+      {left > 0 && left}
+    </span>
+  )
+}
+
+// 동그란 체크 칸 — 끝내면 테마 색으로 채워진다
+export function RoundCheck({ checked, onChange, label, size = 18 }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} aria-label={label} onClick={onChange}
+      style={{
+        width: size, height: size, borderRadius: '50%', flex: 'none', padding: 0, cursor: 'pointer', boxSizing: 'border-box',
+        border: '1.8px solid ' + GREEN, background: checked ? GREEN : '#FFFFFF', color: '#FFFFFF',
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transition: 'background 150ms',
+      }}>
+      {checked && (
+        <svg width={size - 7} height={size - 7} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      )}
+    </button>
+  )
+}
