@@ -28,12 +28,12 @@ export const DEFAULT_TINTS = [
 ]
 
 // 강조색(하늘) — 이름은 예전 그대로 GREEN. 흰 바탕 글씨로도 읽히는 진하기
-export const GREEN = '#1284CA'
+export const GREEN = 'var(--accent)'
 export const INK = '#191F28'
 export const SUB = '#4E5968'
 export const FAINT = '#8B95A1'
-export const LINE = '#E1E5EA'
-export const LINE_SOFT = '#EBEEF2'
+export const LINE = 'var(--line)'
+export const LINE_SOFT = 'var(--line-soft)'
 export const WARN = '#D9480F'
 export const RED = '#E03131'
 
@@ -43,7 +43,7 @@ export const SECTION_TITLE = { fontSize: 16, fontWeight: 700, letterSpacing: '-0
 // 화면 컨트롤 버튼 공통 모양 (수정 · 인쇄 · 요약 · 차시별 내용)
 export const CHIP_BTN = {
   display: 'flex', alignItems: 'center', gap: 5, border: '1px solid transparent', borderRadius: 10,
-  background: '#E9F6FE', color: GREEN, padding: '7px 13px', cursor: 'pointer',
+  background: 'var(--accent-soft)', color: GREEN, padding: '7px 13px', cursor: 'pointer',
   fontSize: 13, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', flex: 'none',
 }
 // 꺼져 있을 때 (요약·차시별 내용 접힌 상태) — 토스처럼 옅은 회색 면

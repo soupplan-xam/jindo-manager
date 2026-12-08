@@ -6,6 +6,7 @@ import DateField from './DateField.jsx'
 import { BellSettings } from './TodaySettings.jsx'
 import NotifySettings from './NotifySettings.jsx'
 import { FONTS, applyFont, fontReady, fontFamily, WEIGHTS } from '../fonts.js'
+import { THEMES, applyTheme } from '../theme.js'
 import Modal from './Modal.jsx'
 
 export default function SettingsModal({ data, setData, computed, today, setSnack, onClose, onResetSetup, onImport, onSchools }) {
@@ -155,6 +156,10 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
             </select>
             <span style={{ fontSize: 12, color: FAINT }}>목표 고사는 반별 진도·남은 차시·D-day에 적용됩니다. 차시 초기화 기준과 따로 선택하세요.</span>
           </div>
+        </Sec>
+
+        <Sec open={open} toggleSec={toggleSec} id="theme" title="화면 색">
+          <ThemePicker data={data} setData={setData} />
         </Sec>
 
         <Sec open={open} toggleSec={toggleSec} id="view" title="글씨 크기 · 글꼴">
@@ -417,6 +422,38 @@ function Sec({ id, title, children, open, toggleSec }) {
   )
 }
 
+// 색 테마 고르기 — 고르면 바로 바뀌고, 기기 연동으로 다른 기기·위젯도 같이 바뀐다
+function ThemePicker({ data, setData }) {
+  const cur = data.cfg.theme || 'sky'
+  return (
+    <div style={{ padding: '0 0 14px' }}>
+      <div role="radiogroup" aria-label="색 테마" style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {THEMES.map(t => {
+          const on = cur === t.k
+          return (
+            <button key={t.k} type="button" role="radio" aria-checked={on}
+              onClick={() => { setData(d => ({ ...d, cfg: { ...d.cfg, theme: t.k } })); applyTheme(t.k) }}
+              style={{
+                display: 'flex', alignItems: 'center', gap: 7, border: '1.5px solid ' + (on ? t.accent : LINE), borderRadius: 12,
+                padding: '6px 11px 6px 7px', cursor: 'pointer', background: '#FFFFFF', color: on ? t.accent : SUB, fontSize: 13, fontWeight: on ? 700 : 500,
+              }}>
+              <span aria-hidden="true" style={{
+                width: 22, height: 22, borderRadius: 7, flex: 'none', boxSizing: 'border-box',
+                background: t.k === 'glass' ? 'linear-gradient(135deg, #BFE2FF, #DAD3FF 55%, #BDEDE6)' : t.page,
+                border: '1px solid rgba(0,0,0,0.06)', display: 'flex', alignItems: 'flex-end', justifyContent: 'flex-end', padding: 3,
+              }}>
+                <span style={{ width: 8, height: 8, borderRadius: '50%', background: t.accent }} />
+              </span>
+              {t.n}
+            </button>
+          )
+        })}
+      </div>
+      <div style={{ marginTop: 6, fontSize: 12, color: FAINT, lineHeight: 1.5 }}>바탕색과 강조색이 바뀝니다. 다른 기기와 위젯에도 같이 적용됩니다.</div>
+    </div>
+  )
+}
+
 // 글꼴 고르기 — 고르면 바로 바뀌고, 기기 연동으로 위젯·다른 기기도 같이 바뀐다
 function FontPicker({ data, setData }) {
   const [msg, setMsg] = React.useState('')
@@ -434,7 +471,7 @@ function FontPicker({ data, setData }) {
           const on = cur === f.k
           return (
             <button key={f.k} type="button" role="radio" aria-checked={on} onClick={() => pick(f.k)} onMouseEnter={() => applyFontPreview(f.k)}
-              style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '5px 12px', cursor: 'pointer', background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 13.5, fontWeight: on ? 700 : 500, fontFamily: fontFamily(f.k) }}>
+              style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '5px 12px', cursor: 'pointer', background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 13.5, fontWeight: on ? 700 : 500, fontFamily: fontFamily(f.k) }}>
               {f.n}
             </button>
           )

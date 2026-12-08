@@ -10,6 +10,19 @@
 @keyframes demoBlink {
   50% { opacity: 0; }
 }
+/* 테마 색 — theme.js 가 html 에 data-theme 를 붙인다. 기본(테마를 안 붙인 창)은 예전 하늘색 */
+:root {
+  --accent: #1284CA; --accent-soft: #E9F6FE; --accent-ink: #0E6AA3;
+  --line: #E1E5EA; --line-soft: #EBEEF2;
+  --page: #EEF4FB; --tabbar: #E8EBEF; --shadow: rgba(40, 70, 120, 0.09);
+}
+:root[data-theme=sky]   { --accent: #1F82C4; --accent-soft: #E4F2FC; --accent-ink: #17669C; --page: #E3EFF9; --tabbar: #D6E7F5; --line: #D9E6F1; --line-soft: #E6EEF6; --shadow: rgba(40, 90, 140, 0.10); }
+:root[data-theme=pink]  { --accent: #B4677A; --accent-soft: #F8E7EB; --accent-ink: #94505F; --page: #F6E3E7; --tabbar: #EFD7DD; --line: #EEDBE0; --line-soft: #F4E8EB; --shadow: rgba(150, 80, 100, 0.10); }
+:root[data-theme=lemon] { --accent: #B3842A; --accent-soft: #FAF1D6; --accent-ink: #8E6618; --page: #F7EDCF; --tabbar: #EFE2BA; --line: #EEE3C4; --line-soft: #F4ECD6; --shadow: rgba(140, 110, 40, 0.11); }
+:root[data-theme=lilac] { --accent: #6E5DB8; --accent-soft: #EEEAFB; --accent-ink: #57479A; --page: #E8E4F6; --tabbar: #DCD6F0; --line: #E2DDF2; --line-soft: #ECE9F7; --shadow: rgba(90, 70, 160, 0.10); }
+:root[data-theme=mint]  { --accent: #2E8A6C; --accent-soft: #E2F4EC; --accent-ink: #226E55; --page: #DFF1EA; --tabbar: #CDE7DC; --line: #D5EBE2; --line-soft: #E4F2EC; --shadow: rgba(40, 110, 85, 0.10); }
+:root[data-theme=latte] { --accent: #8A6446; --accent-soft: #F3EADF; --accent-ink: #6E4E35; --page: #EFE6DA; --tabbar: #E5D8C7; --line: #E8DDCF; --line-soft: #F1EAE1; --shadow: rgba(110, 80, 50, 0.11); }
+
 body {
   margin: 0;
   background: #EEF4FB;
@@ -18,12 +31,12 @@ body {
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
-a { color: #1284CA; text-decoration: none; }
+a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
 input, select, button, textarea { font-family: inherit; color: inherit; }
 input::placeholder, textarea::placeholder { color: #B0B8C1; }
-::selection { background: rgba(18, 132, 202, 0.15); }
-:focus-visible { outline: 2px solid #1284CA; outline-offset: 2px; }
+::selection { background: color-mix(in srgb, var(--accent) 15%, transparent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hov:hover { background: #F2F4F6; }
 .hov2:hover { background: #F5F8FB; }
 
@@ -111,7 +124,7 @@ html.widget-mode, html.widget-mode body { background: transparent; overflow: hid
 /* ---- 글래스모피즘 ----
    바탕은 은은한 색 번짐, 그 위의 흰 면은 반투명 유리로. 화면 곳곳의 흰 배경(inline style)은
    .app-glass 아래에서 한꺼번에 반투명으로 바꾼다. 팝업·모달은 뒤가 흐려 보이는 진한 유리(.glass-strong). */
-body::before {
+:root:not(.pastel) body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(62vw 60vh at 6% -4%, #BFE2FF 0%, transparent 62%),
@@ -121,32 +134,32 @@ body::before {
     #EEF4FB;
 }
 /* 바탕화면 모드 위젯(투명 창)에서는 번짐을 깔지 않는다 */
-html.widget-clear body::before { display: none; }
+html.widget-clear body::before { display: none !important; }
 
-.app-glass [style*="background: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, 0.46) !important; }
-.app-glass button[style*="background: rgb(255, 255, 255)"],
-.app-glass input[style*="background: rgb(255, 255, 255)"],
-.app-glass select[style*="background: rgb(255, 255, 255)"],
-.app-glass textarea[style*="background: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, 0.72) !important; }
+:root:not(.pastel) .app-glass [style*="background: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, 0.46) !important; }
+:root:not(.pastel) .app-glass button[style*="background: rgb(255, 255, 255)"],
+:root:not(.pastel) .app-glass input[style*="background: rgb(255, 255, 255)"],
+:root:not(.pastel) .app-glass select[style*="background: rgb(255, 255, 255)"],
+:root:not(.pastel) .app-glass textarea[style*="background: rgb(255, 255, 255)"] { background: rgba(255, 255, 255, 0.72) !important; }
 /* 스위치 손잡이·색 점 같은 작은 흰 조각은 그대로 */
-.app-glass span[style*="background: rgb(255, 255, 255)"] { background: #FFFFFF !important; }
+:root:not(.pastel) .app-glass span[style*="background: rgb(255, 255, 255)"] { background: #FFFFFF !important; }
 /* 머리줄 같은 옅은 회색 면 */
-.app-glass [style*="background: rgb(242, 244, 246)"],
-.app-glass [style*="background: rgb(247, 248, 250)"],
-.app-glass [style*="background: rgb(249, 250, 251)"],
-.app-glass [style*="background: rgb(245, 248, 251)"] { background: rgba(255, 255, 255, 0.3) !important; }
-.app-glass [role=tablist][style*="background: rgb(232, 235, 239)"] { background: rgba(255, 255, 255, 0.38) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
-.app-glass [role=tab][aria-selected=true] { background: rgba(255, 255, 255, 0.9) !important; }
-.app-glass .hov:hover, .app-glass .hov2:hover { background: rgba(255, 255, 255, 0.55); }
+:root:not(.pastel) .app-glass [style*="background: rgb(242, 244, 246)"],
+:root:not(.pastel) .app-glass [style*="background: rgb(247, 248, 250)"],
+:root:not(.pastel) .app-glass [style*="background: rgb(249, 250, 251)"],
+:root:not(.pastel) .app-glass [style*="background: rgb(245, 248, 251)"] { background: rgba(255, 255, 255, 0.3) !important; }
+:root:not(.pastel) .app-glass [role=tablist][style*="background: rgb(232, 235, 239)"] { background: rgba(255, 255, 255, 0.38) !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6); }
+:root:not(.pastel) .app-glass [role=tab][aria-selected=true] { background: rgba(255, 255, 255, 0.9) !important; }
+:root:not(.pastel) .app-glass .hov:hover, :root:not(.pastel) .app-glass .hov2:hover { background: rgba(255, 255, 255, 0.55); }
 
 /* 카드: 흰 테두리 빛과 부드러운 그림자 */
-.glass-card {
+:root:not(.pastel) .glass-card {
   border: 1px solid rgba(255, 255, 255, 0.75) !important;
   box-shadow: 0 10px 30px rgba(40, 70, 120, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
   -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
 }
 /* 팝업·모달·알림: 뒤가 흐려 보이는 진한 유리 */
-.glass-strong, .app-glass .glass-strong {
+:root:not(.pastel) .glass-strong, :root:not(.pastel) .app-glass .glass-strong {
   background: rgba(255, 255, 255, 0.74) !important;
   border: 1px solid rgba(255, 255, 255, 0.8) !important;
   box-shadow: 0 18px 50px rgba(30, 55, 100, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.8) !important;
@@ -154,11 +167,11 @@ html.widget-clear body::before { display: none; }
 }
 /* 어두운 바탕화면 모드 위젯의 메뉴는 화면 반전 안에 있으므로 불투명하게 둔다 */
 /* 설정 같은 큰 창은 글이 많아 조금 더 불투명하게 */
-.app-glass.glass-strong { background: rgba(255, 255, 255, 0.86) !important; }
-.wg-glass .glass-strong { background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:not(.pastel) .app-glass.glass-strong { background: rgba(255, 255, 255, 0.86) !important; }
+:root:not(.pastel) .wg-glass .glass-strong { background: #FFFFFF !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @media print {
-  body::before { display: none; }
+  body::before { display: none !important; }
   .app-glass [style*="background: rgb(255, 255, 255)"] { background: #FFFFFF !important; }
 }
 
@@ -166,3 +179,37 @@ html.widget-clear body::before { display: none; }
 .fw-1, .fw-1 * { -webkit-text-stroke: 0.25px currentColor; }
 .fw-2, .fw-2 * { -webkit-text-stroke: 0.5px currentColor; }
 @media print { .fw-1, .fw-1 *, .fw-2, .fw-2 * { -webkit-text-stroke: 0; } }
+
+
+/* ---- 파스텔 테마 ----
+   한 가지 옅은 바탕색 위에 흰 카드. 카드는 둥글게, 그림자는 바탕색이 살짝 비치게. 탭은 바탕색 띠 위에 흰 칸이 볼록. */
+:root.pastel body { background: var(--page); }
+:root.pastel body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(40vw 40vh at 0% 0%, rgba(255, 255, 255, 0.55) 0%, transparent 70%),
+    radial-gradient(36vw 40vh at 100% 100%, rgba(255, 255, 255, 0.4) 0%, transparent 70%),
+    var(--page);
+}
+:root.pastel .glass-card {
+  border: 1px solid rgba(255, 255, 255, 0.9) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 6px 22px var(--shadow), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+:root.pastel .glass-strong {
+  background: #FFFFFF !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 16px;
+  box-shadow: 0 16px 44px var(--shadow), 0 2px 6px rgba(0, 0, 0, 0.05) !important;
+}
+:root.pastel [role=tablist][style*="background: rgb(232, 235, 239)"] { background: var(--tabbar) !important; }
+:root.pastel [role=tab][aria-selected=true] { box-shadow: 0 2px 6px var(--shadow), 0 1px 1px rgba(0, 0, 0, 0.04) !important; }
+:root.pastel .hov:hover { background: var(--accent-soft); }
+:root.pastel .hov2:hover { background: var(--accent-soft); }
+:root.pastel ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+@media print { :root.pastel body::before { display: none; } :root.pastel body { background: #FFFFFF; } }
+/* 회색 면(머리줄·버튼)도 테마 색이 살짝 돌게 */
+:root.pastel [style*="background: rgb(242, 244, 246)"],
+:root.pastel [style*="background: rgb(247, 248, 250)"],
+:root.pastel [style*="background: rgb(249, 250, 251)"],
+:root.pastel [style*="background: rgb(245, 248, 251)"] { background: color-mix(in srgb, var(--page) 55%, #FFFFFF) !important; }

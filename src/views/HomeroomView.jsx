@@ -72,7 +72,7 @@ export default function HomeroomView({ data, setData, setSnack }) {
             onClick={() => onPick(v)}
             style={{
               border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '6px 14px', cursor: 'pointer',
-              background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 14, fontWeight: on ? 700 : 500,
+              background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 14, fontWeight: on ? 700 : 500,
             }}
           >
             {v}

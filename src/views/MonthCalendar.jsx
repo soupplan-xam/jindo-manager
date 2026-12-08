@@ -336,7 +336,7 @@ export default function MonthCalendar({ data, setData, setSnack }) {
           const label = k === 'weekly' ? '매주 ' + DAYS[selD.getDay()] : k === 'monthly' ? '매달 ' + selD.getDate() + '일' : n
           return (
             <button key={k} type="button" role="radio" aria-checked={on} onClick={() => setDraftRepeat(k)}
-              style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '3px 10px', cursor: 'pointer', background: on ? '#E9F6FE' : 'transparent', color: on ? GREEN : SUB, fontSize: 12, fontWeight: on ? 700 : 500 }}>{label}</button>
+              style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '3px 10px', cursor: 'pointer', background: on ? 'var(--accent-soft)' : 'transparent', color: on ? GREEN : SUB, fontSize: 12, fontWeight: on ? 700 : 500 }}>{label}</button>
           )
         })}
       </div>
@@ -381,7 +381,7 @@ export default function MonthCalendar({ data, setData, setSnack }) {
             type="button"
             aria-pressed={paint === 'erase'}
             onClick={() => setPaint(paint === 'erase' ? null : 'erase')}
-            style={{ border: '1px solid ' + (paint === 'erase' ? GREEN : LINE), borderRadius: 5, background: paint === 'erase' ? '#E9F6FE' : '#FFFFFF', color: paint === 'erase' ? GREEN : SUB, fontSize: 12, padding: '4px 8px', cursor: 'pointer' }}
+            style={{ border: '1px solid ' + (paint === 'erase' ? GREEN : LINE), borderRadius: 5, background: paint === 'erase' ? 'var(--accent-soft)' : '#FFFFFF', color: paint === 'erase' ? GREEN : SUB, fontSize: 12, padding: '4px 8px', cursor: 'pointer' }}
           >
             지우개
           </button>

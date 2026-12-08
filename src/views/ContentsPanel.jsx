@@ -172,10 +172,10 @@ export default function ContentsPanel({ data, setData, computed, today, active, 
         data-row={n}
         style={{
           display: 'flex', alignItems: 'baseline', gap: 10, padding: '5px 6px',
-          borderBottom: inWeek && !last ? '1px solid rgba(18, 132, 202,0.10)' : '1px solid ' + LINE_SOFT,
-          background: inWeek ? 'rgba(18, 132, 202,0.06)' : 'transparent',
+          borderBottom: inWeek && !last ? '1px solid color-mix(in srgb, var(--accent) 10%, transparent)' : '1px solid ' + LINE_SOFT,
+          background: inWeek ? 'color-mix(in srgb, var(--accent) 6%, transparent)' : 'transparent',
           borderRadius: first && last ? 5 : first ? '5px 5px 0 0' : last ? '0 0 5px 5px' : 0,
-          boxShadow: inWeek ? 'inset 2px 0 0 rgba(18, 132, 202,0.35)' : 'none',
+          boxShadow: inWeek ? 'inset 2px 0 0 color-mix(in srgb, var(--accent) 35%, transparent)' : 'none',
         }}
       >
         <div style={{ width: 26, textAlign: 'right', fontSize: 13, fontWeight: isCur || inWeek ? 700 : 400, color: isCur ? GREEN : inWeek ? INK : FAINT, flex: 'none' }}>{n}</div>
@@ -333,7 +333,7 @@ export default function ContentsPanel({ data, setData, computed, today, active, 
                   title={s.key === weekSec ? '보고 있는 주의 구간' : ''}
                   style={{
                     border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '3px 10px', cursor: 'pointer', flex: 'none',
-                    background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 12, fontWeight: on ? 700 : 500,
+                    background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 12, fontWeight: on ? 700 : 500,
                   }}
                 >
                   {s.label}

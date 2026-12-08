@@ -125,7 +125,7 @@ export default function TimetableEditor({ data, setData, setSnack, cellHeight = 
             borderTop: '1px solid ' + LINE_SOFT, borderLeft: '1px solid ' + LINE_SOFT,
             cursor: 'pointer', display: 'flex', alignItems: 'center',
             justifyContent: isMobile ? 'center' : 'flex-start',
-            background: name ? colorOf(data, name) : isSel ? 'rgba(18, 132, 202,0.07)' : '#FFFFFF',
+            background: name ? colorOf(data, name) : isSel ? 'color-mix(in srgb, var(--accent) 7%, transparent)' : '#FFFFFF',
             boxShadow: isSel ? 'inset 0 0 0 2px ' + GREEN : 'none',
           }}
         >

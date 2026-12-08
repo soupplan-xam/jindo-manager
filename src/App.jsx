@@ -15,6 +15,7 @@ import TravelView from './views/TravelView.jsx'
 import PerfView from './views/PerfView.jsx'
 import useNotifier from './useNotifier.js'
 import { applyFont, weightClass } from './fonts.js'
+import { applyTheme } from './theme.js'
 import WidgetView from './views/WidgetView.jsx'
 import { createRoot } from 'react-dom/client'
 import Snackbar from './views/Snackbar.jsx'
@@ -28,6 +29,7 @@ export default function App() {
   const sync = useCloudSync(data, setData)
   useNotifier(data)
   useEffect(() => { applyFont(data.cfg.font) }, [data.cfg.font])
+  useEffect(() => { applyTheme(data.cfg.theme) }, [data.cfg.theme])
   // 위젯 창 등 다른 창에서 고친 내용을 따라온다(같은 브라우저 저장소)
   useEffect(() => {
     const on = e => { if (e.key === 'jindo.data.v1' && e.newValue) setData(loadData()) }
@@ -154,8 +156,10 @@ export default function App() {
             style={{
               flex: isMobile ? '1 1 auto' : 'none', border: 'none', borderRadius: 8, padding: isMobile ? '6px 4px' : '6px 14px', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
               background: on ? '#FFFFFF' : 'transparent', color: on ? GREEN : SUB, boxShadow: on ? '0 1px 2px rgba(26,26,26,0.12)' : 'none',
+              display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
             }}
           >
+            {!isMobile && <NavIcon v={v} />}
             {label}
           </button>
         )
@@ -363,6 +367,23 @@ function GearIcon() {
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="3.2" />
       <path d="M19.4 15a1.6 1.6 0 0 0 .32 1.77l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.6 1.6 0 0 0-1.77-.32 1.6 1.6 0 0 0-.97 1.47V21a2 2 0 1 1-4 0v-.09a1.6 1.6 0 0 0-1.05-1.47 1.6 1.6 0 0 0-1.77.32l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.6 1.6 0 0 0 .32-1.77 1.6 1.6 0 0 0-1.47-.97H3a2 2 0 1 1 0-4h.09a1.6 1.6 0 0 0 1.47-1.05 1.6 1.6 0 0 0-.32-1.77l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.6 1.6 0 0 0 1.77.32h.09a1.6 1.6 0 0 0 .97-1.47V3a2 2 0 1 1 4 0v.09a1.6 1.6 0 0 0 .97 1.47 1.6 1.6 0 0 0 1.77-.32l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.6 1.6 0 0 0-.32 1.77v.09a1.6 1.6 0 0 0 1.47.97H21a2 2 0 1 1 0 4h-.09a1.6 1.6 0 0 0-1.47.97z" />
+    </svg>
+  )
+}
+
+// 위쪽 화면 탭 아이콘(선 아이콘, 글자 색을 따른다)
+const NAV_PATHS = {
+  grid: <><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M3.5 9.5h17M9 9.5v10" /></>,
+  calendar: <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
+  perf: <><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="M8.5 9l1.6 1.6L13 7.7M8.5 15h7" /></>,
+  homeroom: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" /><circle cx="17" cy="9.5" r="2.3" /><path d="M16 14.6c2.3 0 4 1.3 4.5 3.9" /></>,
+  overtime: <><circle cx="12" cy="12.5" r="8" /><path d="M12 8v4.8l3 1.8" /></>,
+  travel: <><path d="M4 18.5l16-6.5L4 5.5l2.5 6.5z" /><path d="M6.5 12H12" /></>,
+}
+function NavIcon({ v }) {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>
+      {NAV_PATHS[v]}
     </svg>
   )
 }

@@ -144,7 +144,7 @@ export function MiniWeek({ glass = false, inv = false, data, setData, computed, 
           const d = fromISO(iso)
           const isToday = iso === today
           return (
-            <div key={iso} style={{ textAlign: 'center', padding: '6px 0', fontSize: 13, fontWeight: 700, color: isToday ? (glass ? INK : GREEN) : holidayOn(iso) ? inkOf(RED, inv) : SUB, fontWeight: isToday && glass ? 800 : 700, background: glass ? (isToday ? (inv ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.4)') : 'transparent') : isToday ? '#E9F6FE' : '#F2F4F6', borderLeft: glass ? 'none' : line, borderRadius: glass ? 9 : 0, position: glass ? 'static' : 'sticky', top: 0, zIndex: 1 }}>
+            <div key={iso} style={{ textAlign: 'center', padding: '6px 0', fontSize: 13, fontWeight: 700, color: isToday ? (glass ? INK : GREEN) : holidayOn(iso) ? inkOf(RED, inv) : SUB, fontWeight: isToday && glass ? 800 : 700, background: glass ? (isToday ? (inv ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.4)') : 'transparent') : isToday ? 'var(--accent-soft)' : '#F2F4F6', borderLeft: glass ? 'none' : line, borderRadius: glass ? 9 : 0, position: glass ? 'static' : 'sticky', top: 0, zIndex: 1 }}>
               {DAYS[d.getDay()]} {d.getMonth() + 1}.{d.getDate()}
             </div>
           )

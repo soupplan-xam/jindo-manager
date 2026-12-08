@@ -325,7 +325,7 @@ export default function SchoolCalendarModal({ data, setData, setSnack, onClose, 
 
 const chip = on => ({
   border: '1px solid ' + (on ? '#C6E6FA' : LINE), borderRadius: 999, padding: '5px 11px', cursor: 'pointer',
-  background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 12.5, fontWeight: on ? 700 : 500, flex: 'none',
+  background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 12.5, fontWeight: on ? 700 : 500, flex: 'none',
 })
 
 const linkBtn = { border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 12.5, color: GREEN, flex: 'none' }

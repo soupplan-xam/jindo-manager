@@ -358,7 +358,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
                 onClick={() => setPop({ ...pop, reason: r })}
                 style={{
                   border: '1px solid ' + (pop.reason === r ? GREEN : LINE), borderRadius: 999, padding: '3px 9px', cursor: 'pointer',
-                  background: pop.reason === r ? '#E9F6FE' : '#FFFFFF', color: pop.reason === r ? GREEN : SUB, fontSize: 12,
+                  background: pop.reason === r ? 'var(--accent-soft)' : '#FFFFFF', color: pop.reason === r ? GREEN : SUB, fontSize: 12,
                 }}
               >
                 {r}
@@ -388,7 +388,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
                   onClick={() => setPop({ ...pop, kind: k })}
                   style={{
                     flex: 1, border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 8, padding: '5px 4px', cursor: 'pointer',
-                    background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, lineHeight: 1.25,
+                    background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, lineHeight: 1.25,
                   }}
                 >
                   <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{t}</span>
@@ -591,7 +591,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
             display: 'flex', flexDirection: 'column',
             borderTop: '1px solid ' + LINE_SOFT, borderLeft: '1px solid ' + LINE_SOFT,
             cursor: clickable ? 'pointer' : 'default',
-            boxShadow: day.isToday ? 'inset 1px 0 0 rgba(18, 132, 202,0.4), inset -1px 0 0 rgba(18, 132, 202,0.4)' : 'none',
+            boxShadow: day.isToday ? 'inset 1px 0 0 color-mix(in srgb, var(--accent) 40%, transparent), inset -1px 0 0 color-mix(in srgb, var(--accent) 40%, transparent)' : 'none',
             background: s && s.activity ? ACT_BG : s && s.makeup ? MAKEUP_BG : s && !s.canceled ? colorOf(data, s.cls) : '#FFFFFF',
           }}
         >
@@ -824,7 +824,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
             style={{
               padding: isMobile ? '6px 4px 5px' : '8px 10px 7px', borderLeft: '1px solid ' + LINE_SOFT,
               fontSize: isMobile ? 11 : 13, textAlign: isMobile ? 'center' : 'left',
-              color: day.isToday ? GREEN : SUB, background: day.isToday ? '#E9F6FE' : '#F2F4F6',
+              color: day.isToday ? GREEN : SUB, background: day.isToday ? 'var(--accent-soft)' : '#F2F4F6',
               ...ellipBase,
             }}
           >

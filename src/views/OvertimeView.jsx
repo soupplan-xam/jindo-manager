@@ -401,7 +401,7 @@ function PlanEditor({ plan, setPlan, onSave, onCancel, field, btn }) {
             const on = plan.days.includes(dw)
             return (
               <button key={dw} type="button" aria-pressed={on} onClick={() => set({ days: on ? plan.days.filter(x => x !== dw) : [...plan.days, dw].sort() })}
-                style={{ width: 32, height: 30, borderRadius: 8, border: '1px solid ' + (on ? GREEN : LINE), background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontWeight: on ? 700 : 500, cursor: 'pointer' }}>
+                style={{ width: 32, height: 30, borderRadius: 8, border: '1px solid ' + (on ? GREEN : LINE), background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontWeight: on ? 700 : 500, cursor: 'pointer' }}>
                 {DAYS[dw]}
               </button>
             )

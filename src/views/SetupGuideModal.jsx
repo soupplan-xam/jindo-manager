@@ -106,7 +106,7 @@ export default function SetupGuideModal({ data, patch, onClose }) {
 // 학기 전환 칩 — 학사일정 검색의 학년 칩과 같은 모양
 const semChip = on => ({
   border: '1px solid ' + (on ? '#C6E6FA' : LINE), borderRadius: 999, padding: '5px 13px',
-  background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB,
+  background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB,
   fontSize: 12.5, fontWeight: on ? 700 : 500, cursor: on ? 'default' : 'pointer', flex: 'none',
 })
 
@@ -176,7 +176,7 @@ export function TimetableDemo() {
     const done = registered && DEMO_CELLS.includes(key)
     return {
       borderTop: '1px solid ' + LINE_SOFT, borderLeft: '1px solid ' + LINE_SOFT,
-      background: done ? DEMO_COLOR : on ? 'rgba(18, 132, 202,0.07)' : '#FFFFFF',
+      background: done ? DEMO_COLOR : on ? 'color-mix(in srgb, var(--accent) 7%, transparent)' : '#FFFFFF',
       boxShadow: on ? 'inset 0 0 0 2px ' + GREEN : 'none',
       display: 'flex', alignItems: 'center', padding: '0 10px', boxSizing: 'border-box',
       fontSize: 13, fontWeight: 600, color: INK, transition: 'background 250ms',
@@ -250,7 +250,7 @@ export function TimetableDemo() {
         }}
       >
         {clicking && (
-          <span key={step} style={{ position: 'absolute', left: -9, top: -9, width: 24, height: 24, borderRadius: '50%', background: 'rgba(18, 132, 202,0.28)', animation: 'demoPulse 450ms ease-out both' }} />
+          <span key={step} style={{ position: 'absolute', left: -9, top: -9, width: 24, height: 24, borderRadius: '50%', background: 'color-mix(in srgb, var(--accent) 28%, transparent)', animation: 'demoPulse 450ms ease-out both' }} />
         )}
         <svg width="20" height="20" viewBox="0 0 24 24" style={{ filter: 'drop-shadow(0 1px 2px rgba(26,26,26,0.35))', position: 'relative' }}>
           <path d="M5 3l14 8-6.5 1.5L9 19z" fill="#191F28" stroke="#FFFFFF" strokeWidth="1.6" strokeLinejoin="round" />

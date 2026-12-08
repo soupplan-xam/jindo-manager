@@ -75,5 +75,5 @@ export function periodLabel(period) {
   if (period.kind === 'before') return '1교시 전'
   return '수업 끝'
 }
-export const NOW_BG = '#E9F6FE'
+export const NOW_BG = 'var(--accent-soft)'
 export { RED }

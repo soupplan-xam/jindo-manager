@@ -49,6 +49,7 @@ export const defaultData = () => ({
     printWeeks: 1, // 인쇄 범위: 1(이번 주) · 2(2주치 — 다음 주까지, 크게는 못 고른다)
     fontScale: 1, // 화면 글씨 크기 배율
     minimal: false, // 미니멀 모드: 제목·설명을 걷어내고 필요한 것만
+    theme: 'sky', // 화면 색 테마(theme.js) — glass 는 예전 유리 느낌
   },
   ui: {
     dashOpen: true,

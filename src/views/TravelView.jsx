@@ -64,7 +64,7 @@ export default function TravelView({ data, setData, setSnack }) {
   const lab = { fontSize: 12.5, fontWeight: 700, color: SUB, width: 64, flex: 'none' }
   const row = { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }
   const seg = (on, label, onClick) => (
-    <button type="button" aria-pressed={on} onClick={onClick} style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '5px 12px', background: on ? '#E9F6FE' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer' }}>{label}</button>
+    <button type="button" aria-pressed={on} onClick={onClick} style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '5px 12px', background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 13, fontWeight: on ? 700 : 500, cursor: 'pointer' }}>{label}</button>
   )
 
   return (
@@ -193,7 +193,7 @@ export default function TravelView({ data, setData, setSnack }) {
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: t.kind === 'out' ? '#FFF4E6' : '#E9F6FE', color: t.kind === 'out' ? '#D9480F' : GREEN }}>{t.kind === 'out' ? '근무지 외' : '근무지 내'}</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 999, background: t.kind === 'out' ? '#FFF4E6' : 'var(--accent-soft)', color: t.kind === 'out' ? '#D9480F' : GREEN }}>{t.kind === 'out' ? '근무지 외' : '근무지 내'}</span>
                     <span style={{ fontSize: 13.5, fontWeight: 700, color: INK }}>{t.place || '장소 없음'}</span>
                     {t.unpaid && <span style={{ fontSize: 11, color: FAINT }}>부지급</span>}
                     {t.car && <span style={{ fontSize: 11, color: FAINT }}>공용차량</span>}

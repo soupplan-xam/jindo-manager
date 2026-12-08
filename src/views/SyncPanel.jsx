@@ -142,7 +142,7 @@ export function SyncConflictModal({ sync, data }) {
     <button
       onClick={onClick}
       style={{
-        textAlign: 'left', width: '100%', border: '1px solid ' + (primary ? GREEN : LINE), background: primary ? '#E9F6FE' : '#FFFFFF',
+        textAlign: 'left', width: '100%', border: '1px solid ' + (primary ? GREEN : LINE), background: primary ? 'var(--accent-soft)' : '#FFFFFF',
         borderRadius: 8, padding: '11px 13px', cursor: 'pointer', color: INK,
       }}
     >

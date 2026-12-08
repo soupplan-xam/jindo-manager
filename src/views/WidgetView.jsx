@@ -6,6 +6,7 @@ import useCloudSync from '../useCloudSync.js'
 import useNotifier from '../useNotifier.js'
 import { FONTS, applyFont, fontReady, WEIGHTS, WIDGET_SCALES, weightClass } from '../fonts.js'
 import { periodLabel } from './TodayCards.jsx'
+import { applyTheme } from '../theme.js'
 import { TODO_COLORS } from './MonthCalendar.jsx'
 import { MiniWeek, MiniMonth } from './WidgetParts.jsx'
 
@@ -91,6 +92,7 @@ export default function WidgetView({ shared = null }) {
   const rootRef = useRef(null)
   const [fontMsg, setFontMsg] = useState('')
   useEffect(() => { if (rootRef.current) applyFont(data.cfg.font, rootRef.current.ownerDocument) }, [data.cfg.font])
+  useEffect(() => { if (rootRef.current) applyTheme(data.cfg.theme, rootRef.current.ownerDocument) }, [data.cfg.theme])
   const pickFont = async k => {
     setFontMsg('')
     setData(dd => ({ ...dd, cfg: { ...dd.cfg, font: k } }))
