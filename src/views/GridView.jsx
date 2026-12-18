@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DAYS, GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, RED, SECTION_TITLE, CHIP_BTN, CHIP_BTN_OFF, addDays, fromISO, toISO, colorOf, subjectOf, progressFor, progressGroups, contentOf, withContent, ddayText, upcomingDdays, printSizes, fitScale } from '../logic.js'
 import ContentsPanel from './ContentsPanel.jsx'
 import useTodayInfo from '../useTodayInfo.js'
@@ -25,7 +25,23 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
   const [gridH, setGridH] = useState(null)
   const gridRef = useRef(null)
   const touchRef = useRef(null)
+  const popRef = useRef(null)
   const { wrapRef, splitPct, dragging, startDrag } = useSplit(data, setData)
+
+  // 팝오버를 그린 뒤 실제 높이를 재서 화면 안에 들어오게 둔다.
+  // 칸 아래에 자리가 없으면 칸 위로 뒤집고, 위에도 없으면 화면 아래쪽에 붙인다(넘치면 안에서 스크롤).
+  useLayoutEffect(() => {
+    const el = popRef.current
+    if (!pop || !el) return
+    const h = el.offsetHeight
+    const vh = window.innerHeight
+    let top = pop.y + 2
+    if (top + h > vh - 8) {
+      const above = (pop.yTop ?? pop.y) - 2 - h
+      top = above >= 8 ? above : Math.max(8, vh - h - 8)
+    }
+    el.style.top = top + 'px'
+  }, [pop])
 
   useEffect(() => {
     const close = () => {
@@ -247,6 +263,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
   const W = 214
   const popover = pop && (
     <div
+      ref={popRef}
       onClick={e => e.stopPropagation()}
       data-print="hide"
       className="glass-strong"
@@ -255,7 +272,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
         boxShadow: '0 10px 28px rgba(26,26,26,0.16)', zIndex: 80, textAlign: 'left', cursor: 'default',
         maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', boxSizing: 'border-box',
         left: Math.max(8, Math.min(pop.x, window.innerWidth - W - 8)),
-        top: Math.max(8, Math.min(pop.y + 2, window.innerHeight - (pop.mode === 'color' ? 250 : pop.mode === 'pick' ? 280 : pop.mode === 'loss' ? 200 : pop.mode === 'note' ? 210 : 370))),
+        top: Math.max(8, Math.min(pop.y + 2, window.innerHeight - 280)), // 첫 자리. 그린 뒤 popRef 높이를 재서 다시 맞춘다
       }}
     >
       <div style={{ padding: '9px 14px', fontSize: 13, color: SUB, borderBottom: '1px solid ' + LINE_SOFT }}>
@@ -582,7 +599,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
             if (s && !s.makeup && !s.activity) setActiveSubject(subjectOf(data, s.cls))
             // 표가 overflow:hidden 이라 팝오버는 화면 좌표로 띄운다
             const r = e.currentTarget.getBoundingClientRect()
-            setPop({ key, mode: s ? 'menu' : 'pick', draft: s ? cont : '', x: r.left, y: r.bottom })
+            setPop({ key, mode: s ? 'menu' : 'pick', draft: s ? cont : '', x: r.left, y: r.bottom, yTop: r.top })
             setMenuOpen(false)
           } : undefined}
           style={{
