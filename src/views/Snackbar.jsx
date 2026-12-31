@@ -30,6 +30,8 @@ export default function Snackbar({ snack, setSnack, data, setData }) {
       setData(d => ({ ...d, makeups: sn.prev }))
     } else if (sn.kind === 'events') {
       setData(d => ({ ...d, events: sn.prev }))
+    } else if (sn.kind === 'fn') {
+      sn.undo() // data 밖에 저장하는 것(연락처)
     } else if (sn.kind === 'all') {
       setData(sn.prev)
     }

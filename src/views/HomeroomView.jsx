@@ -4,10 +4,52 @@ import { REASONS, KINDS, DEFAULT_DOCS, DEFAULT_TEMPLATE, buildMessage, docsFor }
 import { DateRangeField } from './DateField.jsx'
 import useWindowWidth from '../useWindowWidth.js'
 import { loadFormFile, saveFormFile, clearFormFile } from '../formFile.js'
+import { blankContact, findByName, formatPhone, isPhone, loadContacts, numbersOf, saveContacts, smsHref, telHref, watchContacts } from '../contacts.js'
+import ContactsPanel from './ContactsPanel.jsx'
 
-// 담임 — 출결 안내 메시지를 골라서 만들고 복사한다. e알리미 등에 붙여 넣어 보낸다.
-// 학생 이름·사유는 저장하지 않는다. 학교·반·담임 이름과 문구 틀만 저장한다.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const TABS = [['message', '출결 메시지'], ['contacts', '연락처']]
+
+// 담임 — 출결 메시지 · 연락처. 탭을 오가도 쓰던 메시지가 남도록 출결 메시지는 숨기기만 한다.
 export default function HomeroomView({ data, setData, setSnack }) {
+  const { isMobile } = useWindowWidth()
+  const [tab, setTab] = useState('message')
+  const [contacts, setList] = useState(loadContacts)
+  const now = useRef(contacts)
+  useEffect(() => watchContacts(l => { now.current = l; setList(l) }), [])
+  const setContacts = fn => {
+    now.current = fn(now.current)
+    setList(now.current)
+    try { saveContacts(now.current) } catch { setSnack({ text: '연락처를 저장하지 못했습니다(브라우저 저장 공간이 막혀 있을 수 있습니다).', kind: 'none', ms: 6000 }) }
+  }
+  // 연락처에 없는 학생 — 이름을 채운 새 줄을 만들어 연락처 탭으로
+  const addContact = name => {
+    const c = blankContact({ name })
+    setContacts(l => [...l, c])
+    setTab('contacts')
+    setTimeout(() => document.getElementById('ct-no-' + c.id)?.focus(), 0)
+  }
+  return (
+    <div style={{ width: '100%' }}>
+      <div style={{ maxWidth: 1080, margin: '0 auto 16px', display: 'flex' }}>
+        <div role="tablist" aria-label="담임 화면" style={{ display: 'flex', background: '#E8EBEF', borderRadius: 10, padding: 3, gap: 2, flex: isMobile ? 1 : 'none' }}>
+          {TABS.map(([k, n]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              style={{ flex: isMobile ? 1 : 'none', border: 'none', borderRadius: 8, padding: '6px 16px', cursor: 'pointer', fontSize: 13, fontWeight: tab === k ? 700 : 500, background: tab === k ? '#FFFFFF' : 'transparent', color: tab === k ? GREEN : SUB, boxShadow: tab === k ? '0 1px 2px rgba(26,26,26,0.12)' : 'none' }}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div hidden={tab !== 'message'}><MessagePanel data={data} setData={setData} setSnack={setSnack} contacts={contacts} addContact={addContact} /></div>
+      {tab === 'contacts' && <ContactsPanel contacts={contacts} setContacts={setContacts} setSnack={setSnack} isMobile={isMobile} />}
+    </div>
+  )
+}
+
+// 출결 안내 메시지를 골라서 만들고, 연락처의 번호로 문자 앱을 열거나 복사해 보낸다.
+// 여기서 고른 이름·사유는 저장하지 않는다. 학교·반·담임 이름과 문구 틀만 저장한다(연락처는 contacts.js).
+function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
   const { isMobile } = useWindowWidth()
   const hr = data.homeroom
   const setHr = p => setData(d => ({ ...d, homeroom: { ...d.homeroom, ...p } }))
@@ -20,12 +62,16 @@ export default function HomeroomView({ data, setData, setSnack }) {
 
   const message = useMemo(() => buildMessage(hr, form), [hr, form])
   const text = edited ?? message
+  const found = findByName(contacts, form.name)
+  const copyPhone = async v => {
+    try { await navigator.clipboard.writeText(formatPhone(v)); note(formatPhone(v) + ' 번호를 복사했습니다.') } catch { note('자동 복사가 막혀 있습니다. 번호를 직접 골라 복사해 주세요.', 6000) }
+  }
   const missing = [!form.name.trim() && '학생 이름', !hr.teacher && '담임 이름'].filter(Boolean)
 
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
-      setSnack({ text: '메시지를 복사했습니다. e알리미에 붙여 넣어 보내세요.', kind: 'none', ms: 4000 })
+      setSnack({ text: '메시지를 복사했습니다. 문자나 e알리미에 붙여 넣어 보내세요.', kind: 'none', ms: 4000 })
     } catch {
       // 클립보드가 막힌 브라우저 — 글을 선택해 두어 Ctrl+C 로 복사하게 한다
       const el = boxRef.current
@@ -89,26 +135,29 @@ export default function HomeroomView({ data, setData, setSnack }) {
     </div>
   )
 
+  const small = { border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', color: SUB, padding: isMobile ? '6px 9px' : '6px 12px', fontSize: 13, cursor: 'pointer' }
   const field = { border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', fontSize: 14, padding: '7px 10px', boxSizing: 'border-box' }
 
   return (
     <div style={{ width: '100%', maxWidth: 1080, margin: '0 auto', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 18 : 32, alignItems: 'start' }}>
       <section aria-label="출결 안내 만들기" style={{ minWidth: 0 }}>
         <div style={{ ...SECTION_TITLE, marginBottom: 4 }}>출결 안내 메시지</div>
-        <div style={{ fontSize: 12.5, color: FAINT, marginBottom: 6 }}>고르면 {isMobile ? '아래' : '오른쪽'}에 메시지가 완성됩니다. 학생 이름과 사유는 저장하지 않습니다.</div>
+        <div style={{ fontSize: 12.5, color: FAINT, marginBottom: 6 }}>고르면 {isMobile ? '아래' : '오른쪽'}에 메시지가 완성됩니다. 여기서 고른 내용은 저장하지 않습니다.</div>
         {row('날짜', (
           <DateRangeField start={form.start} end={form.end} onChange={r => set(r)} labels={['출결 시작일', '출결 종료일']} keepLength />
         ))}
-        {row('학생 이름', (
+        {row('학생 이름', (<>
           <input
             id="hr-name"
+            list="hr-names"
             value={form.name}
             onChange={e => set({ name: e.target.value })}
             placeholder="예: 홍길동"
             autoComplete="off"
             style={{ ...field, width: isMobile ? '100%' : 200 }}
           />
-        ))}
+          <datalist id="hr-names">{[...new Set(contacts.map(c => c.name.trim()).filter(Boolean))].map(n => <option key={n} value={n} />)}</datalist>
+        </>))}
         {row('사유', chips(REASONS, form.reason, v => set({ reason: v, docs: docsFor(v) }), '사유'))}
         {row('출결', chips(KINDS, form.kind, v => set({ kind: v }), '출결 종류'))}
         {row('서류 안내', (
@@ -191,6 +240,36 @@ export default function HomeroomView({ data, setData, setSnack }) {
         {missing.length > 0 && (
           <div role="status" style={{ marginTop: 6, fontSize: 12.5, color: WARN }}>{missing.join(', ')}이(가) 비어 있습니다.</div>
         )}
+
+        {/* 이 학생의 학부모·학생 번호 */}
+        {form.name.trim() && (
+          <div aria-label="받는 사람" style={{ marginTop: 12, border: '1px solid ' + LINE, borderRadius: 12, padding: '4px 14px', background: '#FFFFFF' }}>
+            {found.length === 0 && (
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', fontSize: 13, color: SUB }}>
+                연락처에 없는 이름입니다.
+                <button type="button" onClick={() => addContact(form.name.trim())} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: GREEN }}>+ 연락처에 추가</button>
+              </div>
+            )}
+            {found.map(c => {
+              const nums = numbersOf(c)
+              return (
+                <div key={c.id} style={{ padding: '4px 0' }}>
+                  {found.length > 1 && <div style={{ fontSize: 12.5, fontWeight: 700, color: WARN, paddingTop: 4 }}>{c.no ? c.no + '번 ' : ''}{c.name} (같은 이름이 {found.length}명입니다)</div>}
+                  {nums.length === 0 && <div style={{ fontSize: 13, color: SUB, padding: '6px 0' }}>저장된 전화번호가 없습니다. 연락처 탭에서 적어 주세요.</div>}
+                  {nums.map((n, i) => (
+                    <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '6px 0' }}>
+                      <span style={{ fontSize: 13, fontWeight: 700, color: SUB, minWidth: 44 }}>{n.label}</span>
+                      <span style={{ fontSize: 14, color: INK, flex: '1 1 104px', whiteSpace: 'nowrap' }}>{formatPhone(n.phone)}</span>
+                      {isPhone(n.phone) && <a href={smsHref(n.phone, text, IOS)} aria-label={n.label + '에게 문자'} style={{ borderRadius: 8, background: GREEN, color: '#FFFFFF', padding: '7px 14px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>문자</a>}
+                      {isPhone(n.phone) && isMobile && <a href={telHref(n.phone)} aria-label={n.label + '에게 전화'} style={{ ...small, textDecoration: 'none' }}>전화</a>}
+                      <button type="button" onClick={() => copyPhone(n.phone)} aria-label={n.label + ' 번호 복사'} style={small}>{isMobile ? '복사' : '번호 복사'}</button>
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
+          </div>
+        )}
         <div style={{ display: 'flex', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           <button
             type="button"
@@ -208,7 +287,7 @@ export default function HomeroomView({ data, setData, setSnack }) {
           </button>
         </div>
         <div style={{ marginTop: 10, fontSize: 12, color: FAINT, lineHeight: 1.6 }}>
-          복사한 글을 e알리미 메시지 작성 칸에 붙여 넣어 보내세요. 이 앱은 메시지를 직접 보내지 않습니다.
+          [문자]를 누르면 번호와 글이 채워진 문자 앱이 열리고, 보내기는 거기서 직접 누릅니다. e알리미로 보낼 때는 메시지를 복사해 붙여 넣으세요.
         </div>
 
         {/* 학부모의견서 양식 — 출석인정 서류 안내를 켰을 때 */}

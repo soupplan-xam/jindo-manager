@@ -362,7 +362,7 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
           </div>
           <div style={{ marginTop: 10, fontSize: 12, color: FAINT, lineHeight: 1.7 }}>
             되돌릴 수 없습니다. 남겨둘 내용이 있다면 먼저 <b style={{ fontWeight: 600 }}>전체 데이터 저장(.json)</b>으로 백업하세요.
-            API 키는 지워지지 않습니다.
+            API 키와 담임 연락처는 지워지지 않습니다(연락처는 담임 › 연락처에서 지웁니다).
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 20, alignItems: 'center', marginTop: 22 }}>
             <button onClick={() => setConfirmClear(false)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 14, color: SUB }}>
