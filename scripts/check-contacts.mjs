@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { formatPhone, isPhone, smsHref, numbersOf, blankContact, findByName, parseTable, guessColumns, rowsToContacts, mergeContacts, contactsToTSV } from '../src/contacts.js'
+import { formatPhone, isPhone, smsHref, numbersOf, blankContact, findByName, parseTable, guessColumns, rowsToContacts, mergeContacts, contactsToTSV, messageFor, onPhone, isIOS } from '../src/contacts.js'
+import { defaultHomeroom, docsFor } from '../src/homeroom.js'
 
 // 번호는 모두 지어낸 것
 assert.equal(formatPhone('01000001234'), '010-0000-1234')
@@ -36,4 +37,18 @@ assert.equal(findByName(m.list, '홍 길동').length, 2)
 assert.deepEqual(numbersOf(a[0]).map(x => x.label), ['아버지', '어머니', '학생'])
 // 복사한 목록을 다시 붙여 넣으면 그대로
 assert.deepEqual(read(contactsToTSV(a)).map(pickF), a.map(pickF))
+// 폰 가리기
+const nav = (userAgent, maxTouchPoints = 0) => ({ userAgent, maxTouchPoints })
+assert.deepEqual([nav('Linux; Android 14', 5), nav('iPhone', 5), nav('Macintosh', 5), nav('Macintosh'), nav('Windows NT 10.0', 10)].map(n => [onPhone(n), isIOS(n)]),
+  [[true, false], [true, true], [true, true], [false, false], [false, false]])
+
+// 누른 학생 이름으로 글이 바뀌고, 다른 학생에게 쓴 손글은 넘기지 않는다
+const hr = { ...defaultHomeroom(), teacher: '김선생' }
+const form = { start: '2026-11-05', end: '2026-11-05', name: '홍길동', reason: '질병', kind: '조퇴', docs: docsFor('질병') }
+const msg = messageFor(hr, form, null, '김보기')
+assert.ok(msg.includes('김보기 학생 질병 조퇴') && !msg.includes('홍길동'))
+assert.equal(messageFor(hr, form, '고친 글', '홍길동'), '고친 글')
+assert.equal(messageFor(hr, form, '홍길동 고친 글', '김보기'), null)
+assert.equal(messageFor(hr, { ...form, name: '' }, '김보기 고친 글', '김보기'), '김보기 고친 글')
+assert.equal(messageFor(hr, { ...form, name: '' }, '홍길동 고친 글', '김보기'), null)
 console.log('PASS: contacts phone format, sms links, roster paste, merge, round trip')

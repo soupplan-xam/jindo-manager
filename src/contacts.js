@@ -1,5 +1,7 @@
 // 담임 — 우리 반 연락처(학생·학부모 전화번호).
-// 이 기기 브라우저에만 둔다: 전체 데이터(data)와 따로 저장하므로 기기 연동·JSON 저장 파일에 들어가지 않는다.
+// 폰 브라우저에만 둔다(컴퓨터에서는 새로 넣지 못한다): 전체 데이터(data)와 따로 저장하므로 기기 연동·JSON 저장 파일에 들어가지 않는다.
+import { buildMessage } from './homeroom.js'
+
 const KEY = 'jindo.contacts.v1'
 
 // { id, no, name, phone(학생), p1, rel1, p2, rel2 } — rel 은 어머니·아버지 같은 관계(비어 있으면 '학부모')
@@ -44,6 +46,18 @@ export function formatPhone(v) {
   return raw
 }
 export const isPhone = v => /^0\d{1,3}-\d{3,4}-\d{4}$/.test(formatPhone(v))
+
+// 폰·태블릿인지. 아이패드는 자기를 맥이라고 알리므로 터치가 되는지로 가린다
+export const isIOS = (nav = navigator) => /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1)
+export const onPhone = (nav = navigator) => /Android/.test(nav.userAgent) || isIOS(nav)
+
+// 목록에서 이름을 눌렀을 때 그 학생에게 보낼 글. 손으로 고친 글은 이름을 바꿔 끼울 수 없으므로,
+// 다른 학생에게 쓴 글이면 null — 남의 출결이 엉뚱한 집으로 가지 않게 한다.
+export function messageFor(hr, form, edited, name) {
+  if (edited == null) return buildMessage(hr, { ...form, name })
+  const cur = form.name.replace(/\s/g, '')
+  return cur === name.replace(/\s/g, '') || (!cur && edited.includes(name)) ? edited : null
+}
 
 // 문자 앱 열기 — 받는 번호와 글을 채운다. 아이폰은 글 앞 구분자가 다르다.
 export const smsHref = (phone, body, ios) =>

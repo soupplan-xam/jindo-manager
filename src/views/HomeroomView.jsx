@@ -4,10 +4,11 @@ import { REASONS, KINDS, DEFAULT_DOCS, DEFAULT_TEMPLATE, buildMessage, docsFor }
 import { DateRangeField } from './DateField.jsx'
 import useWindowWidth from '../useWindowWidth.js'
 import { loadFormFile, saveFormFile, clearFormFile } from '../formFile.js'
-import { blankContact, findByName, formatPhone, isPhone, loadContacts, numbersOf, saveContacts, smsHref, telHref, watchContacts } from '../contacts.js'
+import { blankContact, findByName, formatPhone, isIOS, isPhone, loadContacts, messageFor, numbersOf, onPhone, saveContacts, smsHref, telHref, watchContacts } from '../contacts.js'
 import ContactsPanel from './ContactsPanel.jsx'
 
-const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+const IOS = isIOS()
+const PHONE = onPhone()
 const TABS = [['message', '출결 메시지'], ['contacts', '연락처']]
 
 // 담임 — 출결 메시지 · 연락처. 탭을 오가도 쓰던 메시지가 남도록 출결 메시지는 숨기기만 한다.
@@ -63,6 +64,16 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
   const message = useMemo(() => buildMessage(hr, form), [hr, form])
   const text = edited ?? message
   const found = findByName(contacts, form.name)
+  // 이름을 누르면 그 학생 이름으로 글을 맞춰 문자 앱을 연다
+  const [who, setWho] = useState('parent') // parent | student
+  const sendTo = c => {
+    const phone = (who === 'student' ? [c.phone] : [c.p1, c.p2]).find(isPhone)
+    if (!phone) { note(c.name + ' 학생은 ' + (who === 'student' ? '학생' : '학부모') + ' 번호가 없거나 자릿수가 맞지 않습니다. 연락처 탭에서 확인해 주세요.', 6000); return }
+    const body = messageFor(hr, form, edited, c.name.trim())
+    if (body == null) { note('손으로 고친 글이 ' + c.name + ' 학생에게 쓴 글이 아닙니다. 학생 이름을 바꾸거나 「고친 것 취소」를 눌러 주세요.', 6000); return }
+    setForm(f => ({ ...f, name: c.name.trim() }))
+    window.location.href = smsHref(phone, body, IOS)
+  }
   const copyPhone = async v => {
     try { await navigator.clipboard.writeText(formatPhone(v)); note(formatPhone(v) + ' 번호를 복사했습니다.') } catch { note('자동 복사가 막혀 있습니다. 번호를 직접 골라 복사해 주세요.', 6000) }
   }
@@ -241,9 +252,28 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
           <div role="status" style={{ marginTop: 6, fontSize: 12.5, color: WARN }}>{missing.join(', ')}이(가) 비어 있습니다.</div>
         )}
 
+        {/* 이름을 누르면 바로 문자 앱 */}
+        {PHONE && contacts.some(c => c.name.trim()) && (
+          <div aria-label="문자 보낼 학생" style={{ marginTop: 12, border: '1px solid ' + LINE, borderRadius: 12, padding: '12px 14px', background: '#FFFFFF' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 13, fontWeight: 700, color: SUB }}>받는 사람</span>
+              {chips(['학부모', '학생'], who === 'student' ? '학생' : '학부모', v => setWho(v === '학생' ? 'student' : 'parent'), '받는 사람')}
+            </div>
+            <div style={{ fontSize: 12.5, color: FAINT, margin: '10px 0 8px' }}>이름을 누르면 그 학생 이름으로 글을 맞춰 문자 앱을 엽니다.</div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(88px, 1fr))', gap: 6 }}>
+              {contacts.filter(c => c.name.trim()).map(c => (
+                <button key={c.id} type="button" onClick={() => sendTo(c)} aria-label={(c.no ? c.no + '번 ' : '') + c.name + ' ' + (who === 'student' ? '학생' : '학부모') + '에게 문자'}
+                  style={{ border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', color: INK, padding: '10px 4px', fontSize: 14, fontWeight: 600, cursor: 'pointer', overflowWrap: 'anywhere' }}>
+                  {c.no && <span style={{ color: FAINT, fontWeight: 500, marginRight: 4 }}>{c.no}</span>}{c.name}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* 이 학생의 학부모·학생 번호 */}
-        {form.name.trim() && (
-          <div aria-label="받는 사람" style={{ marginTop: 12, border: '1px solid ' + LINE, borderRadius: 12, padding: '4px 14px', background: '#FFFFFF' }}>
+        {form.name.trim() && (PHONE || found.length > 0) && (
+          <div aria-label="이 학생 번호" style={{ marginTop: 12, border: '1px solid ' + LINE, borderRadius: 12, padding: '4px 14px', background: '#FFFFFF' }}>
             {found.length === 0 && (
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '8px 0', fontSize: 13, color: SUB }}>
                 연락처에 없는 이름입니다.

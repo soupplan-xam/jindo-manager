@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react'
 import { GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, SECTION_TITLE } from '../logic.js'
-import { FIELDS, blankContact, contactsToTSV, formatPhone, guessColumns, isPhone, mergeContacts, parseTable, rowsToContacts, sortContacts } from '../contacts.js'
+import { FIELDS, blankContact, contactsToTSV, formatPhone, guessColumns, isPhone, mergeContacts, onPhone, parseTable, rowsToContacts, sortContacts } from '../contacts.js'
 
 const field = { border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', fontSize: 14, padding: '7px 9px', boxSizing: 'border-box', width: '100%', minWidth: 0 }
 const mainBtn = { border: 'none', borderRadius: 8, background: GREEN, color: '#FFFFFF', padding: '8px 16px', fontSize: 13.5, fontWeight: 700, cursor: 'pointer' }
@@ -31,6 +31,20 @@ export default function ContactsPanel({ contacts, setContacts, setSnack, isMobil
   }
   const copyAll = async () => {
     try { await navigator.clipboard.writeText(contactsToTSV(contacts)); note('목록을 복사했습니다. 다른 기기의 [명렬표 붙여넣기]나 엑셀에 붙여 넣으세요.', 6000) } catch { note('자동 복사가 막혀 있습니다. 브라우저의 클립보드 권한을 확인해 주세요.', 6000) }
+  }
+
+  // 전화번호는 폰에만 둔다 — 컴퓨터에서는 새로 넣지 못하고, 이미 넣어 둔 것이 있으면 옮기고 지울 수 있게만 보여 준다
+  const phone = onPhone()
+  if (!phone && !contacts.length) {
+    return (
+      <section aria-label="연락처" style={{ width: '100%', maxWidth: 1080, margin: '0 auto' }}>
+        <div style={SECTION_TITLE}>우리 반 연락처</div>
+        <div style={{ fontSize: 14, color: SUB, lineHeight: 1.7, marginTop: 8 }}>
+          전화번호는 폰에만 저장합니다. 폰에서 진도계획표를 열고 [담임] → [연락처]에 넣어 주세요.<br />
+          엑셀 명렬표는 이름·전화번호 칸을 복사해 폰으로 보낸 뒤 [명렬표 붙여넣기]에 붙이면 한 번에 들어갑니다.
+        </div>
+      </section>
+    )
   }
 
   const words = q.replace(/[\s-]/g, '')
@@ -65,11 +79,13 @@ export default function ContactsPanel({ contacts, setContacts, setSnack, isMobil
         <span style={{ fontSize: 12.5, color: FAINT }}>{contacts.length}명</span>
         <div style={{ flex: 1 }} />
         {contacts.length > 5 && <input aria-label="연락처 찾기" value={q} onChange={e => setQ(e.target.value)} placeholder="이름·번호 찾기" style={{ ...field, width: 140 }} />}
-        <button type="button" onClick={() => setPaste(p => (p == null ? '' : null))} aria-expanded={paste != null} style={subBtn}>명렬표 붙여넣기</button>
-        <button type="button" onClick={add} style={mainBtn}>+ 학생 추가</button>
+        {phone && <button type="button" onClick={() => setPaste(p => (p == null ? '' : null))} aria-expanded={paste != null} style={subBtn}>명렬표 붙여넣기</button>}
+        {phone && <button type="button" onClick={add} style={mainBtn}>+ 학생 추가</button>}
       </div>
       <div style={{ fontSize: 12.5, color: FAINT, lineHeight: 1.6, margin: '6px 0 12px' }}>
-        적는 대로 이 기기의 브라우저에만 저장됩니다. 기기 연동이나 전체 데이터 저장(.json) 파일에는 들어가지 않습니다.
+        {phone
+          ? '적는 대로 이 폰의 브라우저에만 저장됩니다. 기기 연동이나 전체 데이터 저장(.json) 파일에는 들어가지 않습니다.'
+          : '전화번호는 폰에만 두는 것이 원칙입니다. 이 컴퓨터에 남아 있는 연락처는 [목록 복사]로 폰에 옮긴 뒤 [모두 지우기]로 지워 주세요.'}
       </div>
 
       {paste != null && <PasteBox text={paste} setText={setPaste} isMobile={isMobile} onDone={incoming => {
