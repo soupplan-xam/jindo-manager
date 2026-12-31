@@ -6,12 +6,14 @@ import useWindowWidth from '../useWindowWidth.js'
 import { loadFormFile, saveFormFile, clearFormFile } from '../formFile.js'
 import { blankContact, findByName, formatPhone, isIOS, isPhone, loadContacts, messageFor, numbersOf, onPhone, saveContacts, smsHref, telHref, watchContacts } from '../contacts.js'
 import ContactsPanel from './ContactsPanel.jsx'
+import { addPaper, loadPapers, samePaper, savePapers, watchPapers } from '../papers.js'
+import PapersPanel from './PapersPanel.jsx'
 
 const IOS = isIOS()
 const PHONE = onPhone()
-const TABS = [['message', '출결 메시지'], ['contacts', '연락처']]
+const TABS = [['message', '출결 메시지'], ['papers', '서류'], ['contacts', '연락처']]
 
-// 담임 — 출결 메시지 · 연락처. 탭을 오가도 쓰던 메시지가 남도록 출결 메시지는 숨기기만 한다.
+// 담임 — 출결 메시지 · 서류 · 연락처. 탭을 오가도 쓰던 메시지가 남도록 출결 메시지는 숨기기만 한다.
 export default function HomeroomView({ data, setData, setSnack }) {
   const { isMobile } = useWindowWidth()
   const [tab, setTab] = useState('message')
@@ -23,6 +25,12 @@ export default function HomeroomView({ data, setData, setSnack }) {
     setList(now.current)
     try { saveContacts(now.current) } catch { setSnack({ text: '연락처를 저장하지 못했습니다(브라우저 저장 공간이 막혀 있을 수 있습니다).', kind: 'none', ms: 6000 }) }
   }
+  const [papers, setPaperList] = useState(loadPapers)
+  useEffect(() => watchPapers(setPaperList), [])
+  const setPapers = fn => {
+    try { savePapers(fn(loadPapers())); return true } catch { setSnack({ text: '서류 목록을 저장하지 못했습니다(브라우저 저장 공간이 막혀 있을 수 있습니다).', kind: 'none', ms: 6000 }); return false }
+  }
+  const waiting = papers.filter(p => !p.done).length
   // 연락처에 없는 학생 — 이름을 채운 새 줄을 만들어 연락처 탭으로
   const addContact = name => {
     const c = blankContact({ name })
@@ -37,20 +45,21 @@ export default function HomeroomView({ data, setData, setSnack }) {
           {TABS.map(([k, n]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
               style={{ flex: isMobile ? 1 : 'none', border: 'none', borderRadius: 8, padding: '6px 16px', cursor: 'pointer', fontSize: 13, fontWeight: tab === k ? 700 : 500, background: tab === k ? '#FFFFFF' : 'transparent', color: tab === k ? GREEN : SUB, boxShadow: tab === k ? '0 1px 2px rgba(26,26,26,0.12)' : 'none' }}>
-              {n}
+              {n}{k === 'papers' && waiting > 0 ? ' ' + waiting : ''}
             </button>
           ))}
         </div>
       </div>
-      <div hidden={tab !== 'message'}><MessagePanel data={data} setData={setData} setSnack={setSnack} contacts={contacts} addContact={addContact} /></div>
+      <div hidden={tab !== 'message'}><MessagePanel data={data} setData={setData} setSnack={setSnack} contacts={contacts} addContact={addContact} papers={papers} setPapers={setPapers} openPapers={() => setTab('papers')} /></div>
+      {tab === 'papers' && <PapersPanel data={data} setData={setData} papers={papers} setPapers={setPapers} contacts={contacts} setSnack={setSnack} />}
       {tab === 'contacts' && <ContactsPanel contacts={contacts} setContacts={setContacts} setSnack={setSnack} isMobile={isMobile} />}
     </div>
   )
 }
 
 // 출결 안내 메시지를 골라서 만들고, 연락처의 번호로 문자 앱을 열거나 복사해 보낸다.
-// 여기서 고른 이름·사유는 저장하지 않는다. 학교·반·담임 이름과 문구 틀만 저장한다(연락처는 contacts.js).
-function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
+// 학교·반·담임 이름과 문구 틀만 data 에 저장한다. 연락처(contacts.js)와 서류를 기다리는 학생(papers.js)은 폰에만 둔다.
+function MessagePanel({ data, setData, setSnack, contacts, addContact, papers, setPapers, openPapers }) {
   const { isMobile } = useWindowWidth()
   const hr = data.homeroom
   const setHr = p => setData(d => ({ ...d, homeroom: { ...d.homeroom, ...p } }))
@@ -64,6 +73,17 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
   const message = useMemo(() => buildMessage(hr, form), [hr, form])
   const text = edited ?? message
   const found = findByName(contacts, form.name)
+  // 서류를 안내한 학생은 [서류]에 올린다. 문자를 보내면 저절로, e알리미로 보낼 때는 단추로
+  const needDocs = !!(form.docs.질병 || form.docs.인정)
+  const one = found.length === 1 ? found[0] : null
+  const listed = papers.some(p => samePaper(p, { ...form, name: one ? one.name.trim() : form.name.trim(), cid: one ? one.id : '' }))
+  const track = c => {
+    if (!PHONE || !needDocs) return
+    let added = null
+    if (!setPapers(l => { const r = addPaper(l, form, c); added = r.added; return r.list }) || !added) return
+    const id = added.id
+    setSnack({ text: added.name + ' 학생을 [서류]에 올렸습니다.', kind: 'fn', undo: () => setPapers(l => l.filter(x => x.id !== id)) })
+  }
   // 이름을 누르면 그 학생 이름으로 글을 맞춰 문자 앱을 연다
   const [who, setWho] = useState('parent') // parent | student
   const sendTo = c => {
@@ -72,6 +92,7 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
     const body = messageFor(hr, form, edited, c.name.trim())
     if (body == null) { note('손으로 고친 글이 ' + c.name + ' 학생에게 쓴 글이 아닙니다. 학생 이름을 바꾸거나 「고친 것 취소」를 눌러 주세요.', 6000); return }
     setForm(f => ({ ...f, name: c.name.trim() }))
+    track(c)
     window.location.href = smsHref(phone, body, IOS)
   }
   const copyPhone = async v => {
@@ -153,7 +174,7 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
     <div style={{ width: '100%', maxWidth: 1080, margin: '0 auto', display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: isMobile ? 18 : 32, alignItems: 'start' }}>
       <section aria-label="출결 안내 만들기" style={{ minWidth: 0 }}>
         <div style={{ ...SECTION_TITLE, marginBottom: 4 }}>출결 안내 메시지</div>
-        <div style={{ fontSize: 12.5, color: FAINT, marginBottom: 6 }}>고르면 {isMobile ? '아래' : '오른쪽'}에 메시지가 완성됩니다. 여기서 고른 내용은 저장하지 않습니다.</div>
+        <div style={{ fontSize: 12.5, color: FAINT, marginBottom: 6 }}>고르면 {isMobile ? '아래' : '오른쪽'}에 메시지가 완성됩니다. {PHONE ? '서류를 안내한 학생은 [서류]에 올라갑니다.' : '여기서 고른 내용은 저장하지 않습니다.'}</div>
         {row('날짜', (
           <DateRangeField start={form.start} end={form.end} onChange={r => set(r)} labels={['출결 시작일', '출결 종료일']} keepLength />
         ))}
@@ -290,7 +311,7 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
                     <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '6px 0' }}>
                       <span style={{ fontSize: 13, fontWeight: 700, color: SUB, minWidth: 44 }}>{n.label}</span>
                       <span style={{ fontSize: 14, color: INK, flex: '1 1 104px', whiteSpace: 'nowrap' }}>{formatPhone(n.phone)}</span>
-                      {isPhone(n.phone) && <a href={smsHref(n.phone, text, IOS)} aria-label={n.label + '에게 문자'} style={{ borderRadius: 8, background: GREEN, color: '#FFFFFF', padding: '7px 14px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>문자</a>}
+                      {isPhone(n.phone) && <a href={smsHref(n.phone, text, IOS)} onClick={() => track(c)} aria-label={n.label + '에게 문자'} style={{ borderRadius: 8, background: GREEN, color: '#FFFFFF', padding: '7px 14px', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>문자</a>}
                       {isPhone(n.phone) && isMobile && <a href={telHref(n.phone)} aria-label={n.label + '에게 전화'} style={{ ...small, textDecoration: 'none' }}>전화</a>}
                       <button type="button" onClick={() => copyPhone(n.phone)} aria-label={n.label + ' 번호 복사'} style={small}>{isMobile ? '복사' : '번호 복사'}</button>
                     </div>
@@ -315,9 +336,15 @@ function MessagePanel({ data, setData, setSnack, contacts, addContact }) {
           >
             다음 학생
           </button>
+          {PHONE && needDocs && form.name.trim() && found.length < 2 && (
+            <button type="button" onClick={listed ? openPapers : () => track(one)}
+              style={{ border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', color: listed ? GREEN : SUB, padding: '10px 16px', fontSize: 14, cursor: 'pointer' }}>
+              {listed ? '서류에 올라감 ✓' : '서류에 올리기'}
+            </button>
+          )}
         </div>
         <div style={{ marginTop: 10, fontSize: 12, color: FAINT, lineHeight: 1.6 }}>
-          [문자]를 누르면 번호와 글이 채워진 문자 앱이 열리고, 보내기는 거기서 직접 누릅니다. e알리미로 보낼 때는 메시지를 복사해 붙여 넣으세요.
+          [문자]를 누르면 번호와 글이 채워진 문자 앱이 열리고, 보내기는 거기서 직접 누릅니다. e알리미로 보낼 때는 메시지를 복사해 붙여 넣으세요.{PHONE && ' 이때는 [서류에 올리기]를 눌러 두어야 목록에 남습니다.'}
         </div>
 
         {/* 학부모의견서 양식 — 출석인정 서류 안내를 켰을 때 */}

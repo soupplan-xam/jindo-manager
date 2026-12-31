@@ -9,6 +9,7 @@
 - 윈도우 위젯 프로그램 `desktop/` 1.2.0-beta.2: 투명한 바탕화면 캐릭터 창. **빌드만 했고 공개 릴리스는 하지 않았다.**
 
 - 담임 탭에 [연락처]를 넣었다(`src/contacts.js`, `src/views/ContactsPanel.jsx`). 출결 메시지 아래의 학생 이름을 누르면 그 학생 번호로 문자 앱을 연다(폰에서만). 실제 휴대폰 문자 앱에서는 미확인.
+- [담임] › [서류]: 출결 증빙 서류 체크. 문자를 열 때 저절로 올라간다(`src/papers.js`, `src/views/PapersPanel.jsx`, 검사 `scripts/check-papers.mjs`). 학생 이름·사유가 남아 폰의 `jindo.papers.v1`에만 둔다.
 - [모음] 탭: 링크·글은 `data.clips`, 비밀번호는 폰의 `jindo.secrets.v1`(`src/clips.js`, `src/views/ClipsView.jsx`, 검사 `scripts/check-clips.mjs`).
 
 ## 확인된 것과 아닌 것

@@ -12,6 +12,7 @@ import HomeroomView from './views/HomeroomView.jsx'
 import MonthCalendar from './views/MonthCalendar.jsx'
 import OvertimeView from './views/OvertimeView.jsx'
 import TravelView from './views/TravelView.jsx'
+import { loadPapers, urgentCount, watchPapers } from './papers.js'
 import ClipsView from './views/ClipsView.jsx'
 import PerfView from './views/PerfView.jsx'
 import useNotifier from './useNotifier.js'
@@ -31,6 +32,8 @@ export default function App() {
   useEffect(() => saveData(data), [data])
   const sync = useCloudSync(data, setData)
   useNotifier(data)
+  const [papers, setPapers] = useState(loadPapers)
+  useEffect(() => watchPapers(setPapers), [])
   useEffect(() => { applyFont(data.cfg.font) }, [data.cfg.font])
   useEffect(() => { applyTheme(data.cfg.theme) }, [data.cfg.theme])
   // 위젯 창 등 다른 창에서 고친 내용을 따라온다(같은 브라우저 저장소)
@@ -165,6 +168,7 @@ export default function App() {
   }
 
   // 화면 전환: 진도표 · 달력 · 담임
+  const urgent = urgentCount(papers, data, today) // 기한이 다 된 출결 서류 — 폰에서만 생긴다
   const navBelow = winW < 1000 // 좁은 창에서는 메뉴가 위쪽 줄에 다 안 들어가 아래 줄로 내린다
   const NAV = [['grid', '진도표'], ['calendar', '달력'], ['perf', '수행'], ['homeroom', '담임'], ['overtime', '초근'], ['travel', '여비'], ['clips', '모음']]
   const nav = view !== 'setup' && data.setupDone ? (
@@ -185,6 +189,7 @@ export default function App() {
           >
             {winW >= 1200 && <NavIcon v={v} />}
             {label}
+            {v === 'homeroom' && urgent > 0 && <span role="img" aria-label={'기한이 다 된 출결 서류 ' + urgent + '건'} style={{ width: 6, height: 6, borderRadius: '50%', background: '#E03131', flex: 'none', marginLeft: -3, alignSelf: 'flex-start' }} />}
           </button>
         )
       })}
