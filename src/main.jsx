@@ -2,6 +2,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import WidgetView from './views/WidgetView.jsx'
+import BuddyView from './views/BuddyView.jsx'
 import './index.css'
 
 // 클릭재킹 방지 — GitHub Pages 는 X-Frame-Options 헤더를 보낼 수 없고
@@ -28,9 +29,11 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 }
 
 // #widget 이면 바탕화면 위젯 화면만 그린다
-const isWidget = location.hash === '#widget'
-// 주소의 #widget 을 붙이거나 떼면 화면을 다시 그린다
+// #buddy 면 바탕화면 캐릭터(윈도우 위젯 프로그램의 투명 창)만 그린다
+const special = h => (h === '#widget' || h === '#buddy' ? h : '')
+const mode = special(location.hash)
+// 주소의 #widget·#buddy 를 붙이거나 떼면 화면을 다시 그린다
 window.addEventListener('hashchange', e => {
-  if ((new URL(e.oldURL).hash === '#widget') !== (location.hash === '#widget')) location.reload()
+  if (special(new URL(e.oldURL).hash) !== special(location.hash)) location.reload()
 })
-createRoot(document.getElementById('root')).render(isWidget ? <WidgetView /> : <App />)
+createRoot(document.getElementById('root')).render(mode === '#widget' ? <WidgetView /> : mode === '#buddy' ? <BuddyView /> : <App />)

@@ -12,4 +12,5 @@ contextBridge.exposeInMainWorld('jindoDesktop', {
   getMode: () => ipcRenderer.invoke('desk:getMode'),
   setMode: m => ipcRenderer.invoke('desk:setMode', m),
   setHit: on => ipcRenderer.send('desk:hit', !!on),
+  moveBuddy: (dx, dy) => ipcRenderer.send('desk:moveBuddy', Number(dx) || 0, Number(dy) || 0),
 })
