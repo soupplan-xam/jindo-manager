@@ -9,12 +9,13 @@ import {
 import { TODO_COLORS } from './MonthCalendar.jsx'
 import BuddySettings from './BuddySettings.jsx'
 import BuddyWeek from './BuddyWeek.jsx'
-import baseImg from '../assets/buddy/base.svg'
-import happyImg from '../assets/buddy/happy.svg'
-import sadImg from '../assets/buddy/sad.svg'
+import baseImg from '../assets/buddy/base.svg?inline'
+import happyImg from '../assets/buddy/happy.svg?inline'
+import sadImg from '../assets/buddy/sad.svg?inline'
 
 // 급식 캐릭터 카드 — 윈도우용 급식알리미를 옮긴 것. [급식 | 할 일 | 달력 | 메모] 탭과 모서리에 걸터앉은 캐릭터.
 // 본 화면의 [급식] 버튼(BuddyPanel)과 바탕화면 캐릭터 창(BuddyView)이 같이 쓴다.
+// 기본 그림은 글자(data:)로 넣는다 — 밖으로 꺼낸 창에서는 파일 주소로 부르면 안 나온다
 const DEFAULTS = { base: baseImg, happy: happyImg, sad: sadImg }
 export function charImg(set, mood = 'base') {
   const im = set.images || {}
@@ -54,7 +55,7 @@ function useForecast(place, on) {
   return wx
 }
 
-export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel = '닫기', onClose, onDrag, onPickSchool, saveText = '', saving = false, collapsed = false, onExpand, maxHeight = '100%' }) {
+export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel = '닫기', onClose, onPop, onDrag, onPickSchool, saveText = '', saving = false, collapsed = false, onExpand, maxHeight = '100%' }) {
   const cfg = mealCfgOf(data)
   const [now, setNow] = useState(() => new Date())
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 20000); return () => clearInterval(t) }, [])
@@ -117,9 +118,9 @@ export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel 
     <div data-hit="" role="button" tabIndex={0} aria-label={set.name + (collapsed ? ' 펼치기' : ' 누르기')} {...g}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapChar() } }}
       className={'bd-char' + (poke ? ' bd-hop' : '')}
-      style={{ ...(g.style || { cursor: 'pointer' }), position: collapsed ? 'relative' : 'absolute', right: collapsed ? 0 : -6, bottom: collapsed ? 0 : -10, width: 104, height: 104, zIndex: 3 }}>
-      {poke && <span key={poke.at} className="bd-burst">{poke.word}</span>}
-      <img src={charImg(set, mood)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom', display: 'block', pointerEvents: 'none' }} />
+      style={{ ...(g.style || { cursor: 'pointer' }), position: collapsed ? 'relative' : 'absolute' }}>
+      <img key={poke ? poke.at : 0} src={charImg(set, mood)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom', display: 'block', pointerEvents: 'none' }} />
+      {poke && <Burst key={poke.at} text={poke.word} />}
     </div>
   )
   if (collapsed) return <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{bigChar}</div>
@@ -133,6 +134,7 @@ export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel 
           <div aria-live="polite" style={{ fontSize: 13.5, fontWeight: 700, color: INK, lineHeight: 1.45, wordBreak: 'keep-all', overflowWrap: 'anywhere' }}>{comment}</div>
         </div>
         <div style={{ display: 'flex', gap: 5, flex: 'none', alignSelf: 'flex-start' }}>
+          {onPop && <button type="button" className="bd-ic" aria-label="바탕화면으로 꺼내기" title="바탕화면으로 꺼내기 (다른 창 위에 늘 떠 있어요)" onClick={onPop}><Ic d={POP} /></button>}
           <button type="button" className="bd-ic" aria-label="급식 캐릭터 설정" title="급식 캐릭터 설정" aria-pressed={page === 'settings'} onClick={() => setPage(page === 'settings' ? '' : 'settings')}><Ic d={GEAR} /></button>
           {onClose && <button type="button" className="bd-ic" aria-label={closeLabel} title={closeLabel} onClick={onClose} style={{ fontSize: 18, lineHeight: 1 }}>{closeIcon}</button>}
         </div>
@@ -153,6 +155,46 @@ export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel 
       </div>
       {page !== 'settings' && bigChar}
     </div>
+  )
+}
+
+// 눌렀을 때 옆에 뜨는 작은 말풍선 — 급식알리미(render.go burstBubble)의 모양 그대로.
+// 둥근 네모(슈퍼타원)에 살짝 흔들림을 준 손그림 느낌이고, 글자마다 조금씩 다르게 생긴다
+let measure = null
+function burstLines(text) {
+  measure = measure || document.createElement('canvas').getContext('2d')
+  measure.font = '700 12.5px ' + getComputedStyle(document.body).fontFamily
+  const w = s => measure.measureText(s).width, max = 84
+  const out = []
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const last = out.length - 1
+    if (last >= 0 && w(out[last] + ' ' + word) <= max) { out[last] += ' ' + word; continue }
+    let cur = ''
+    for (const ch of word) { if (cur && w(cur + ch) > max) { out.push(cur); cur = '' } cur += ch }
+    out.push(cur)
+  }
+  const lines = out.length > 2 ? [out[0], out.slice(1).join(' ')] : out
+  if (lines[1] && w(lines[1]) > max) { let s = lines[1]; while (s && w(s + '…') > max) s = s.slice(0, -1); lines[1] = s + '…' }
+  return { lines, width: Math.max(0, ...lines.map(w)) }
+}
+function Burst({ text }) {
+  const { lines, width } = useMemo(() => burstLines(text), [text])
+  const contentH = lines.length * 16, a = Math.max(width / 2 + 15, 26), b = contentH / 2 + 10
+  const seed = [...text].reduce((n, c) => n + c.codePointAt(0), 0)
+  const shape = (ra, rb, dx = 0, dy = 0) => Array.from({ length: 72 }, (_, i) => {
+    const th = i / 72 * 2 * Math.PI, co = Math.cos(th), si = Math.sin(th), e = 2 / 3.2
+    const k = 1 + 0.018 * Math.sin(3 * th + seed) + 0.012 * Math.sin(5 * th + seed * 0.7)
+    return (dx + Math.sign(co) * Math.abs(co) ** e * ra * k).toFixed(1) + ',' + (dy + Math.sign(si) * Math.abs(si) ** e * rb * k).toFixed(1)
+  }).join(' ')
+  return (
+    <svg className="bd-burst" width="1" height="1" aria-hidden="true">
+      <g className="bd-burst-in">
+        <polygon points={shape(a + 1, b + 1, 1.5, 2.5)} fill="rgba(0,0,0,0.10)" />
+        <polygon points={shape(a, b)} fill="#2E2A28" />
+        <polygon points={shape(a - 2.3, b - 2.3)} fill="#FFFFFF" />
+      </g>
+      <g className="bd-burst-t">{lines.map((l, i) => <text key={i} x="0" y={-contentH / 2 + 12.5 + i * 16} textAnchor="middle" fill="#2E2A28" fontSize="12.5" fontWeight="700">{l}</text>)}</g>
+    </svg>
   )
 }
 
@@ -183,7 +225,7 @@ function MealTab({ data, setData, cfg, iso, today, now, off, setOff, day, rows, 
           <span style={{ color: SUB, fontSize: 12 }}>{dayWx.max}° / {dayWx.min}°{dayWx.rain != null && ' · 비 ' + dayWx.rain + '%'}</span>
         </div>
       )}
-      {ev && <div className="bd-event">{ev.tag} · {ev.name}</div>}
+      {ev && <div className="bd-event"><i />{ev.tag} · {ev.name}</div>}
       <div className="bd-menu">
         {!data.school ? <div className="bd-empty">학교를 고르면 급식이 나와요.{onPickSchool && <div style={{ marginTop: 8 }}><Pill onClick={onPickSchool}>학교 고르기</Pill></div>}</div>
           : !day ? <div className="bd-empty">급식 불러오는 중…</div>
@@ -370,15 +412,16 @@ function MemoTab({ data, setData }) {
 export function Ic({ d, size = 15 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: 'none' }}>{d}</svg>
 }
+const POP = <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></>
 const PEN = <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
 const TRASH = <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
-const GEAR = <><circle cx="12" cy="12" r="3.2" /><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" /></>
-export const BOWL = <><path d="M3.5 12h17a8.5 8.5 0 0 1-5 7.5h-7a8.5 8.5 0 0 1-5-7.5z" /><path d="M6 12c0-3.4 2.7-6 6-6s6 2.6 6 6" /></>
+const GEAR = <><circle cx="12" cy="12" r="4.6" strokeWidth="3.2" />{[0, 1, 2, 3, 4, 5, 6, 7].map(k => <path key={k} d="M18.2 12h2.4" strokeWidth="3.2" transform={'rotate(' + k * 45 + ' 12 12)'} />)}</>
+export const BOWL = <g transform="translate(12 12) scale(1.6)" fill="currentColor" stroke="none"><path opacity=".45" d="M-4.6-.2a4.6 4.2 0 0 1 9.2 0z" /><path d="M-6.6.6a6.6 5 0 0 0 13.2 0z" /><rect x="-2.4" y="5" width="4.8" height="1.6" rx=".8" /></g>
 const TAB_ICON = {
   meal: BOWL,
-  todo: <><rect x="4" y="4" width="16" height="16" rx="4" /><path d="M8.5 12.2l2.5 2.5 4.6-5" /></>,
-  cal: <><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
-  memo: <><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="M9 8.5h6M9 12h6M9 15.5h4" /></>,
+  todo: <g transform="translate(12 12) scale(1.6)" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="-5.75" y="-5.75" width="11.5" height="11.5" rx="2.9" /><path d="M-2.8.2l2 2 3.6-4" strokeWidth="1.7" /></g>,
+  cal: <g transform="translate(12 12) scale(1.6)" fill="currentColor" stroke="none"><path fillRule="evenodd" d="M-3.9-5.5h7.8a2.6 2.6 0 0 1 2.6 2.6v6.8a2.6 2.6 0 0 1-2.6 2.6h-7.8a2.6 2.6 0 0 1-2.6-2.6v-6.8a2.6 2.6 0 0 1 2.6-2.6zM-5-1.5v5.2a1.4 1.4 0 0 0 1.4 1.4h7.2a1.4 1.4 0 0 0 1.4-1.4v-5.2z" /><rect x="-3.8" y="-7.4" width="1.6" height="3.4" rx=".8" /><rect x="2.2" y="-7.4" width="1.6" height="3.4" rx=".8" /></g>,
+  memo: <g transform="translate(12 12) scale(1.6)" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="-4.75" y="-6.25" width="9.5" height="12.5" rx="1.9" /><path d="M-2.2-2.6h4.4M-2.2 0h4.4M-2.2 2.6h2.6" strokeWidth="1.3" /></g>,
 }
 const CLOUD = 'M7 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.6 4.2 4.2 0 0 1 17 18z'
 function WxIcon({ kind }) {

@@ -10,6 +10,8 @@ import BuddyCard from './BuddyCard.jsx'
 // 할 일은 같은 프로그램의 위젯 창과 저장소를 같이 쓴다(온라인 맞추기는 위젯 창이 한다).
 const desk = typeof window !== 'undefined' ? window.jindoDesktop : null
 const FOLD = 'jindo.buddy.fold'
+// 크기 — 위젯 프로그램이 ?z=1.2 처럼 붙여 연다(창 크기도 같은 배율로 만든다)
+const Z = Math.min(1.6, Math.max(0.7, Number(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('z')) || 1))
 
 export default function BuddyView() {
   const [data, setDataState] = useState(loadData)
@@ -40,8 +42,8 @@ export default function BuddyView() {
   }, [])
 
   return (
-    <div style={{ height: '100vh', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '8px 14px 16px 8px', boxSizing: 'border-box', userSelect: 'none' }}>
-      <BuddyCard data={data} setData={setData} collapsed={fold} onExpand={() => setFold(false)} onClose={() => setFold(true)} closeIcon="−" closeLabel="접기"
+    <div style={{ zoom: Z === 1 ? undefined : Z, height: 'calc(100vh / ' + Z + ')', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '8px 34px 54px 8px', boxSizing: 'border-box', userSelect: 'none' }}>
+      <BuddyCard data={data} setData={setData} collapsed={fold} onExpand={() => { setFold(false); if (desk && desk.moveBuddy) desk.moveBuddy(0, 0, true) }} onClose={() => setFold(true)} closeIcon="−" closeLabel="접기"
         onDrag={(dx, dy) => { if (desk && desk.moveBuddy) desk.moveBuddy(dx, dy) }} onPickSchool={desk ? () => desk.openMain() : undefined} />
     </div>
   )

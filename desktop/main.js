@@ -9,7 +9,7 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, shell, nativeImage, screen } = require('electron')
 const path = require('path')
 const fs = require('fs')
-const { pinToDesktop, toBottom } = require('./pin.js')
+const { pinToDesktop, toBottom, fullscreenRect } = require('./pin.js')
 
 // JINDO_URL 은 시험용(로컬 화면으로 띄울 때)
 const APP_URL = process.env.JINDO_URL || 'https://soupplan-xam.github.io/jindo-manager/'
@@ -122,31 +122,66 @@ function setMode(mode) {
 // ---- 바탕화면 캐릭터(#buddy) ----
 // 테두리·바탕 없는 투명 창. 캐릭터·말풍선 위에서만 마우스를 받고 나머지는 바탕화면으로 통과한다.
 // 다른 창 위에 늘 떠 있고(작업 표시줄엔 안 보임), 캐릭터를 끌면 창이 따라 움직인다.
-const BUDDY_W = 332, BUDDY_H = 700
+// 진도계획표 창의 [급식] 버튼과 트레이 메뉴로 띄운다.
+const buddyScale = () => readState().buddyScale || 1
+const buddySize = () => ({ width: Math.round(332 * buddyScale()), height: Math.round(700 * buddyScale()) })
+let buddyAt = null // 지금 자리(반올림 전) — 화면 배율이 125% 같을 때 끌어도 조금씩 밀리지 않게
+let buddyAway = false // 전체 화면이라 잠깐 숨긴 상태
 function createBuddy() {
   const st = readState()
+  const { width, height } = buddySize()
   const area = screen.getPrimaryDisplay().workArea
-  const p = st.buddyPos || { x: area.x + area.width - BUDDY_W - 20, y: area.y + area.height - BUDDY_H }
+  buddyAt = keepBuddyIn(st.buddyPos || { x: area.x + area.width - width - 20, y: area.y + area.height - height })
   buddy = new BrowserWindow({
-    x: p.x, y: p.y, width: BUDDY_W, height: BUDDY_H,
+    x: Math.round(buddyAt.x), y: Math.round(buddyAt.y), width, height,
     frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false,
     resizable: false, maximizable: false, minimizable: false, fullscreenable: false,
     skipTaskbar: true, alwaysOnTop: st.buddyTop !== false, focusable: true, show: false,
     title: '진도계획표 캐릭터', icon: icon(), webPreferences,
   })
   guard(buddy)
-  buddy.loadURL(APP_URL + '#buddy')
+  buddy.loadURL(APP_URL + (buddyScale() === 1 ? '' : '?z=' + buddyScale()) + '#buddy')
   buddy.once('ready-to-show', () => {
     buddy.setIgnoreMouseEvents(true, { forward: true })
-    buddy.showInactive()
+    if (!readState().buddyHidden && !buddyAway) buddy.showInactive()
     buildTray()
   })
   buddy.on('closed', () => { buddy = null })
 }
+// 캐릭터(창의 오른쪽 아래)가 늘 화면 안에 남게 한다. 모니터를 뺀 뒤에도 다시 보인다.
+// open: 접은 캐릭터를 펼칠 때 — 카드 전체가 화면 안에 들어오게
+function keepBuddyIn({ x, y }, open = false) {
+  const z = buddyScale(), { width: w, height: h } = buddySize()
+  const d = screen.getDisplayNearestPoint({ x: Math.round(x + w - 60 * z), y: Math.round(y + h - 60 * z) }).workArea
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi))
+  if (open) return { x: clamp(x, d.x, d.x + d.width - w), y: clamp(y, d.y, d.y + d.height - h) }
+  return { x: clamp(x, d.x - w + 118 * z, d.x + d.width - w + 14 * z), y: clamp(y, d.y - h + 120 * z, d.y + d.height - h + 16 * z) }
+}
 function showBuddy(show) {
-  if (show) { if (!buddy) createBuddy(); else buddy.showInactive() } else if (buddy) buddy.hide()
   writeState({ buddyHidden: !show })
+  if (show) { buddyAway = false; if (!buddy) createBuddy(); else { buddy.showInactive(); buddy.moveTop() } } else if (buddy) buddy.hide()
   buildTray()
+}
+function remakeBuddy(p) {
+  writeState(p)
+  if (buddy) { buddy.destroy(); buddy = null }
+  showBuddy(true)
+}
+// 발표·동영상처럼 전체 화면인 동안, 같은 모니터에 있는 캐릭터를 숨긴다(트레이에서 끌 수 있다)
+function watchFullscreen() {
+  setInterval(() => {
+    if (!buddy || buddy.isDestroyed() || readState().buddyHidden) return
+    const r = readState().buddyFull ? null : fullscreenRect()
+    let away = false
+    if (r) {
+      const d = screen.getDisplayMatching(buddy.getBounds())
+      const px = screen.dipToScreenRect ? screen.dipToScreenRect(null, d.bounds) : d.bounds
+      away = r.x <= px.x + 1 && r.y <= px.y + 1 && r.x + r.width >= px.x + px.width - 1 && r.y + r.height >= px.y + px.height - 1
+    }
+    if (away === buddyAway) return
+    buddyAway = away
+    if (away) buddy.hide(); else buddy.showInactive()
+  }, 1000)
 }
 function setBuddyTop(on) {
   if (buddy) buddy.setAlwaysOnTop(on)
@@ -192,9 +227,11 @@ function buildTray() {
     { label: visible ? '위젯 숨기기' : '위젯 보이기', click: () => showWidget(!visible) },
     { label: '진도계획표 열기', click: openMain },
     { type: 'separator' },
-    { label: '캐릭터 보이기 (시험판)', type: 'checkbox', checked: !!(buddy && buddy.isVisible()), click: m => showBuddy(m.checked) },
+    { label: '급식 캐릭터 보이기', type: 'checkbox', checked: !!buddy && !readState().buddyHidden, click: m => showBuddy(m.checked) },
     { label: '캐릭터를 다른 창 위에 두기', type: 'checkbox', checked: readState().buddyTop !== false, click: m => setBuddyTop(m.checked) },
-    { label: '캐릭터 위치 처음으로', click: () => { writeState({ buddyPos: null }); if (buddy) { buddy.destroy(); buddy = null } showBuddy(true) } },
+    { label: '캐릭터 위치 처음으로', click: () => remakeBuddy({ buddyPos: null }) },
+    { label: '캐릭터 크기', submenu: [0.8, 0.9, 1, 1.1, 1.2, 1.4].map(z => ({ label: Math.round(z * 100) + '%', type: 'radio', checked: buddyScale() === z, click: () => remakeBuddy({ buddyScale: z }) })) },
+    { label: '전체 화면(발표·동영상)일 땐 캐릭터 숨기기', type: 'checkbox', checked: !readState().buddyFull, click: m => { writeState({ buddyFull: !m.checked }); buildTray() } },
     { label: '캐릭터 새로 고침', click: () => buddy && buddy.webContents.reload() },
     { type: 'separator' },
     { label: '바탕화면 모드 (투명하게 바탕화면에 붙이기)', type: 'checkbox', checked: isDesktopMode(), click: m => setMode(m.checked ? 'desktop' : 'normal') },
@@ -213,6 +250,7 @@ ipcMain.handle('desk:getAutoStart', () => autoStartOn())
 ipcMain.handle('desk:setAutoStart', (e, on) => setAutoStart(on))
 ipcMain.handle('desk:openMain', () => openMain())
 ipcMain.handle('desk:hideWidget', () => showWidget(false))
+ipcMain.handle('desk:showBuddy', () => showBuddy(true))
 ipcMain.handle('desk:getMode', () => (isDesktopMode() ? 'desktop' : 'normal'))
 ipcMain.handle('desk:setMode', (e, m) => setMode(m))
 // 바탕화면 모드: 마우스가 날짜·할 일·버튼 위에 있으면 받고, 빈 곳이면 통과시킨다
@@ -223,17 +261,14 @@ ipcMain.on('desk:hit', (e, hit) => {
 })
 // 캐릭터를 끄는 동안 창을 옮긴다(화면 밖으로 다 나가지 않게)
 let buddySave = null
-ipcMain.on('desk:moveBuddy', (e, dx, dy) => {
+ipcMain.on('desk:moveBuddy', (e, dx, dy, open) => {
   const w = BrowserWindow.fromWebContents(e.sender)
   if (!w || w !== buddy) return
-  const [x, y] = w.getPosition()
-  const nx = Math.round(x + (Number(dx) || 0)), ny = Math.round(y + (Number(dy) || 0))
-  const d = screen.getDisplayNearestPoint({ x: nx + BUDDY_W / 2, y: ny + BUDDY_H - 60 }).workArea
-  const cx = Math.min(Math.max(nx, d.x - BUDDY_W + 80), d.x + d.width - 80)
-  const cy = Math.min(Math.max(ny, d.y - BUDDY_H + 140), d.y + d.height - 100)
-  w.setPosition(cx, cy)
+  buddyAt = keepBuddyIn({ x: buddyAt.x + (Number(dx) || 0), y: buddyAt.y + (Number(dy) || 0) }, open === true)
+  // 위치만 바꾸면 배율이 100%가 아닌 화면에서 투명 창이 조금씩 커지므로 크기도 함께 못박는다
+  w.setBounds({ x: Math.round(buddyAt.x), y: Math.round(buddyAt.y), ...buddySize() })
   clearTimeout(buddySave)
-  buddySave = setTimeout(() => { if (buddy && !buddy.isDestroyed()) { const [px, py] = buddy.getPosition(); writeState({ buddyPos: { x: px, y: py } }) } }, 400)
+  buddySave = setTimeout(() => { if (buddy && !buddy.isDestroyed()) writeState({ buddyPos: buddyAt }) }, 400)
 })
 ipcMain.handle('desk:setOpacity', (e, v) => {
   const o = Math.min(1, Math.max(0.4, Number(v) || 1))
@@ -247,6 +282,7 @@ app.whenReady().then(() => {
   app.setAppUserModelId('io.github.soupplan-xam.jindo')
   createWidget()
   if (!readState().buddyHidden) createBuddy()
+  watchFullscreen()
   buildTray()
 })
 // 창을 모두 닫아도 알림 영역에 남는다 — 종료는 트레이 메뉴에서

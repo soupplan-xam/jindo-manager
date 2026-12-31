@@ -14,6 +14,10 @@ function load() {
     api = {
       FindWindowW: u.func('intptr_t __stdcall FindWindowW(str16 cls, str16 name)'),
       SetWindowLongPtrW: u.func('intptr_t __stdcall SetWindowLongPtrW(intptr_t hwnd, int index, intptr_t value)'),
+      GetForegroundWindow: u.func('intptr_t __stdcall GetForegroundWindow()'),
+      GetClassNameW: u.func('int __stdcall GetClassNameW(intptr_t hwnd, _Out_ uint16_t *buf, int max)'),
+      GetWindowLongPtrW: u.func('intptr_t __stdcall GetWindowLongPtrW(intptr_t hwnd, int index)'),
+      GetWindowRect: u.func('bool __stdcall GetWindowRect(intptr_t hwnd, _Out_ int32_t *rect)'),
       SetWindowPos: u.func('bool __stdcall SetWindowPos(intptr_t hwnd, intptr_t after, int x, int y, int cx, int cy, uint32_t flags)'),
     }
   } catch (e) {
@@ -56,4 +60,25 @@ function pinToDesktop(win) {
   }
 }
 
-module.exports = { pinToDesktop, toBottom }
+// 지금 쓰는 창이 화면을 다 덮는 전체 화면(발표·동영상)이면 그 자리 { x, y, width, height }(실제 픽셀), 아니면 null.
+// 최대화한 보통 창(제목 표시줄 있음)과 바탕화면은 뺀다
+const GWL_STYLE = -16
+const WS_CAPTION = 0x00C00000
+const SHELL = ['Progman', 'WorkerW', 'Shell_TrayWnd', 'Windows.UI.Core.CoreWindow', 'XamlExplorerHostIslandWindow']
+function fullscreenRect() {
+  const a = load()
+  if (!a) return null
+  try {
+    const h = a.GetForegroundWindow()
+    if (!h) return null
+    const buf = new Uint16Array(128)
+    const n = a.GetClassNameW(h, buf, 128)
+    if (SHELL.includes(String.fromCharCode(...buf.slice(0, n)))) return null
+    if ((Number(BigInt.asUintN(32, BigInt(a.GetWindowLongPtrW(h, GWL_STYLE)))) & WS_CAPTION) === WS_CAPTION) return null
+    const r = new Int32Array(4)
+    if (!a.GetWindowRect(h, r)) return null
+    return { x: r[0], y: r[1], width: r[2] - r[0], height: r[3] - r[1] }
+  } catch { return null }
+}
+
+module.exports = { pinToDesktop, toBottom, fullscreenRect }
