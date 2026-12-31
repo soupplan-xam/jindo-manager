@@ -6,17 +6,17 @@ const str = v => (typeof v === 'string' ? v : '')
 
 export const clipId = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
-// 링크·글 { id, name, value, pin }
+// 링크·글 { id, name, value, group, pin } — group 은 묶음 이름, 안 묶으면 ''
 export const cleanClips = list => (Array.isArray(list) ? list : [])
   .filter(c => c && c.id && str(c.name))
-  .map(c => ({ id: c.id, name: c.name, value: str(c.value), pin: !!c.pin }))
+  .map(c => ({ id: c.id, name: c.name, value: str(c.value), group: str(c.group), pin: !!c.pin }))
 
-// 비밀번호 { id, name, rows: [{ label, value }], pin }
+// 비밀번호 { id, name, rows: [{ label, value }], group, pin }
 export function loadSecrets() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || '[]')
     return (Array.isArray(d) ? d : []).filter(c => c && c.id && str(c.name))
-      .map(c => ({ id: c.id, name: c.name, pin: !!c.pin, rows: (Array.isArray(c.rows) ? c.rows : []).map(r => ({ label: str(r && r.label), value: str(r && r.value) })) }))
+      .map(c => ({ id: c.id, name: c.name, group: str(c.group), pin: !!c.pin, rows: (Array.isArray(c.rows) ? c.rows : []).map(r => ({ label: str(r && r.label), value: str(r && r.value) })) }))
   } catch { return [] }
 }
 // 저장 공간이 막혀 있으면 오류를 그대로 던진다 — 저장된 줄 알고 넘어가지 않게
@@ -43,8 +43,15 @@ const flat = s => s.toLowerCase().replace(/\s/g, '')
 export function listOf(clips, secrets, q = '') {
   const w = flat(q)
   return [...clips.map(c => ({ ...c, secret: false })), ...secrets.map(c => ({ ...c, secret: true }))]
-    .filter(c => !w || flat(c.name + ' ' + (c.secret ? c.rows.map(r => r.label).join(' ') : c.value)).includes(w))
+    .filter(c => !w || flat(c.name + ' ' + (c.group || '') + ' ' + (c.secret ? c.rows.map(r => r.label).join(' ') : c.value)).includes(w))
     .sort((a, b) => b.pin - a.pin || a.name.localeCompare(b.name, 'ko', { numeric: true }))
+}
+
+// 쓰고 있는 묶음 이름들 [{ name, n }] — 가나다순, 안 묶은 것('')은 맨 뒤
+export function groupsOf(clips, secrets) {
+  const n = {}
+  for (const c of [...clips, ...secrets]) n[c.group || ''] = (n[c.group || ''] || 0) + 1
+  return Object.keys(n).sort((a, b) => !a - !b || a.localeCompare(b, 'ko', { numeric: true })).map(name => ({ name, n: n[name] }))
 }
 
 // 줄을 더할 때 앞 줄 이름의 마지막 숫자를 하나 올려 채운다: 1반 → 2반, 1-3 → 1-4

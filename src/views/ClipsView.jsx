@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, RED, SECTION_TITLE } from '../logic.js'
-import { clipId, linkOf, listOf, loadSecrets, nextLabel, saveSecrets, watchSecrets } from '../clips.js'
+import { clipId, groupsOf, linkOf, listOf, loadSecrets, nextLabel, saveSecrets, watchSecrets } from '../clips.js'
 import { onPhone } from '../contacts.js'
 import useWindowWidth from '../useWindowWidth.js'
 
@@ -8,7 +8,7 @@ const mainBtn = { border: 'none', borderRadius: 8, background: GREEN, color: '#F
 const small = { border: '1px solid ' + LINE, borderRadius: 8, background: '#FFFFFF', color: SUB, padding: '7px 11px', fontSize: 13, cursor: 'pointer', flex: 'none' }
 const link = { border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 13, color: SUB }
 const PLAIN = { autoComplete: 'off', autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false }
-const EMPTY = { id: null, secret: false, name: '', value: '', rows: [{ label: '', value: '' }], pin: false }
+const EMPTY = { id: null, secret: false, name: '', group: '', value: '', rows: [{ label: '', value: '' }], pin: false }
 
 // 모음 — 링크는 누르면 열리고, 글은 누르면 복사되고, 비밀번호는 눌러야 보인다.
 export default function ClipsView({ data, setData, setSnack }) {
@@ -17,6 +17,7 @@ export default function ClipsView({ data, setData, setSnack }) {
   const clips = data.clips
   const [secrets, setSecrets] = useState(loadSecrets)
   const [q, setQ] = useState('')
+  const [pickGroup, setPickGroup] = useState(null) // 보고 있는 묶음 — null 은 전체, '' 는 안 묶은 것
   const [open, setOpen] = useState(null) // 펼친 비밀번호 항목
   const [shown, setShown] = useState(null) // 보이게 한 줄: id|줄
   const [draft, setDraft] = useState(null)
@@ -32,6 +33,10 @@ export default function ClipsView({ data, setData, setSnack }) {
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
 
+  const groups = groupsOf(clips, secrets)
+  const named = groups.filter(g => g.name)
+  const group = named.length && groups.some(g => g.name === pickGroup) ? pickGroup : null // 묶음이 비면 전체로
+
   const setClips = fn => setData(d => ({ ...d, clips: fn(d.clips) }))
   const storeSecrets = fn => {
     const next = fn(loadSecrets())
@@ -45,13 +50,13 @@ export default function ClipsView({ data, setData, setSnack }) {
     try { await navigator.clipboard.writeText(text); note(what + ' 복사했습니다.') } catch { note('자동 복사가 막혀 있습니다. [고치기]에서 직접 골라 복사해 주세요.', 6000) }
   }
   const pin = c => change(c.secret, l => l.map(x => (x.id === c.id ? { ...x, pin: !x.pin } : x)))
-  const edit = c => { setErr(''); setShown(null); setDraft(c ? { ...EMPTY, ...c, rows: c.rows && c.rows.length ? c.rows : EMPTY.rows } : { ...EMPTY }) }
+  const edit = c => { setErr(''); setShown(null); setDraft(c ? { ...EMPTY, ...c, rows: c.rows && c.rows.length ? c.rows : EMPTY.rows } : { ...EMPTY, group: group || '' }) }
 
   const save = e => {
     e.preventDefault()
     const name = draft.name.trim()
     if (!name) return setErr('이름을 넣어 주세요.')
-    const item = { id: draft.id || clipId(), name, pin: draft.pin }
+    const item = { id: draft.id || clipId(), name, group: draft.group.trim(), pin: draft.pin }
     if (draft.secret) {
       item.rows = draft.rows.filter(r => r.value.trim()).map(r => ({ label: r.label.trim(), value: r.value.trim() }))
       if (!item.rows.length) return setErr('비밀번호를 넣어 주세요.')
@@ -59,7 +64,7 @@ export default function ClipsView({ data, setData, setSnack }) {
       item.value = draft.value.trim()
       if (!item.value) return setErr('링크나 내용을 넣어 주세요.')
     }
-    if (change(draft.secret, l => (l.some(x => x.id === item.id) ? l.map(x => (x.id === item.id ? item : x)) : [...l, item]))) { setDraft(null); setQ('') }
+    if (change(draft.secret, l => (l.some(x => x.id === item.id) ? l.map(x => (x.id === item.id ? item : x)) : [...l, item]))) { setDraft(null); setQ(''); if (group != null) setPickGroup(item.group) }
   }
   const remove = () => {
     const { id, secret, name } = draft
@@ -75,8 +80,15 @@ export default function ClipsView({ data, setData, setSnack }) {
     setTimeout(() => document.getElementById('clip-row-' + at)?.focus(), 0)
   }
 
-  const list = listOf(clips, secrets, q)
+  // 찾을 때는 묶음에 상관없이 전체에서 찾는다
+  const all = listOf(clips, secrets, q)
+  const list = q.trim() || group == null ? all : all.filter(c => (c.group || '') === group)
   const total = clips.length + secrets.length
+
+  const chip = (text, on, onClick, label) => (
+    <button key={text} type="button" aria-pressed={on} aria-label={label} onClick={onClick}
+      style={{ border: '1px solid ' + (on ? GREEN : LINE), borderRadius: 999, padding: '6px 13px', cursor: 'pointer', flex: 'none', background: on ? 'var(--accent-soft)' : '#FFFFFF', color: on ? GREEN : SUB, fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap' }}>{text}</button>
+  )
 
   const form = draft && (
     <form onSubmit={save} aria-label={draft.id ? '항목 고치기' : '항목 넣기'} style={{ border: '1px solid ' + LINE, borderRadius: 12, padding: 14, background: '#FFFFFF', marginBottom: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -90,6 +102,14 @@ export default function ClipsView({ data, setData, setSnack }) {
         </div>
       )}
       <input aria-label="이름" autoFocus value={draft.name} onChange={e => setDraft(d => ({ ...d, name: e.target.value }))} placeholder={draft.secret ? '이름 (예: 태블릿 비밀번호)' : '이름 (예: 공동수리대장)'} autoComplete="off" style={field} />
+      <div>
+        <input aria-label="묶음" value={draft.group} onChange={e => setDraft(d => ({ ...d, group: e.target.value }))} placeholder="묶음 (예: 행정, 평가) — 비워 둬도 됩니다" autoComplete="off" style={field} />
+        {named.length > 0 && (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 7 }}>
+            {named.map(g => chip(g.name, draft.group.trim() === g.name, () => setDraft(d => ({ ...d, group: d.group.trim() === g.name ? '' : g.name })), g.name + ' 묶음에 넣기'))}
+          </div>
+        )}
+      </div>
       {!draft.secret && <textarea aria-label="링크나 내용" value={draft.value} onChange={e => setDraft(d => ({ ...d, value: e.target.value }))} rows={2} placeholder="링크나 내용" {...PLAIN} style={{ ...field, resize: 'vertical', lineHeight: 1.5 }} />}
       {draft.secret && draft.rows.map((r, i) => (
         <div key={i} style={{ display: 'grid', gridTemplateColumns: '88px minmax(0, 1fr) 32px', gap: 6, alignItems: 'center' }}>
@@ -122,7 +142,7 @@ export default function ClipsView({ data, setData, setSnack }) {
       <>
         <span style={{ display: 'block', fontSize: 15, fontWeight: 700, overflowWrap: 'anywhere' }}>{c.name}</span>
         <span style={{ display: 'block', marginTop: 2, fontSize: 12.5, color: url ? GREEN : FAINT, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {c.secret ? (isOpen ? '접기' : '●●●●' + (c.rows.length > 1 ? ' ' + c.rows.length + '개' : '') + ' · 이 폰에만') : url ? url.replace(/^https?:\/\/(www\.)?/i, '') : c.value}
+          {c.group && (group == null || q.trim()) ? <b style={{ color: SUB, fontWeight: 600 }}>{c.group} · </b> : null}{c.secret ? (isOpen ? '접기' : '●●●●' + (c.rows.length > 1 ? ' ' + c.rows.length + '개' : '') + ' · 이 폰에만') : url ? url.replace(/^https?:\/\/(www\.)?/i, '') : c.value}
         </span>
       </>
     )
@@ -160,6 +180,12 @@ export default function ClipsView({ data, setData, setSnack }) {
         {total > 0 ? <input type="search" aria-label="모음에서 찾기" value={q} onChange={e => setQ(e.target.value)} placeholder="찾기" autoComplete="off" style={{ ...field, flex: 1 }} /> : <div style={{ ...SECTION_TITLE, flex: 1 }}>모음</div>}
         {!draft && <button type="button" onClick={() => edit(null)} style={{ ...mainBtn, flex: 'none' }}>+ 넣기</button>}
       </div>
+      {named.length > 0 && !q.trim() && (
+        <div role="group" aria-label="묶음" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          {chip('전체 ' + total, group == null, () => setPickGroup(null), '전체 보기')}
+          {groups.map(g => chip((g.name || '안 묶음') + ' ' + g.n, group === g.name, () => setPickGroup(g.name), (g.name || '안 묶은 것') + ' 보기'))}
+        </div>
+      )}
       {form}
       {list.map(row)}
       {!total && !draft && (
