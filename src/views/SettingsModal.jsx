@@ -358,11 +358,11 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
       {confirmClear && (
         <Modal title="전체 내용 초기화" onClose={() => setConfirmClear(false)} width={400}>
           <div style={{ marginTop: 12, fontSize: 14, lineHeight: 1.7 }}>
-            시간표, 진도 기록, 일정, 차시별 내용이 모두 지워지고 최초 설정 화면으로 돌아갑니다.
+            시간표, 진도 기록, 일정, 차시별 내용, 모음의 링크·글이 모두 지워지고 최초 설정 화면으로 돌아갑니다.
           </div>
           <div style={{ marginTop: 10, fontSize: 12, color: FAINT, lineHeight: 1.7 }}>
             되돌릴 수 없습니다. 남겨둘 내용이 있다면 먼저 <b style={{ fontWeight: 600 }}>전체 데이터 저장(.json)</b>으로 백업하세요.
-            API 키와 담임 연락처는 지워지지 않습니다(연락처는 담임 › 연락처에서 지웁니다).
+            API 키와 폰에 넣은 담임 연락처·모음 비밀번호는 지워지지 않습니다(각 화면에서 지웁니다).
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 20, alignItems: 'center', marginTop: 22 }}>
             <button onClick={() => setConfirmClear(false)} style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 14, color: SUB }}>

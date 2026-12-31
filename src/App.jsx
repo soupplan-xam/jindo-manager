@@ -12,6 +12,7 @@ import HomeroomView from './views/HomeroomView.jsx'
 import MonthCalendar from './views/MonthCalendar.jsx'
 import OvertimeView from './views/OvertimeView.jsx'
 import TravelView from './views/TravelView.jsx'
+import ClipsView from './views/ClipsView.jsx'
 import PerfView from './views/PerfView.jsx'
 import useNotifier from './useNotifier.js'
 import { applyFont, weightClass } from './fonts.js'
@@ -164,7 +165,8 @@ export default function App() {
   }
 
   // 화면 전환: 진도표 · 달력 · 담임
-  const NAV = [['grid', '진도표'], ['calendar', '달력'], ['perf', '수행'], ['homeroom', '담임'], ['overtime', '초근'], ['travel', '여비']]
+  const navBelow = winW < 1000 // 좁은 창에서는 메뉴가 위쪽 줄에 다 안 들어가 아래 줄로 내린다
+  const NAV = [['grid', '진도표'], ['calendar', '달력'], ['perf', '수행'], ['homeroom', '담임'], ['overtime', '초근'], ['travel', '여비'], ['clips', '모음']]
   const nav = view !== 'setup' && data.setupDone ? (
     <div role="tablist" aria-label="화면" style={{ display: 'flex', background: '#E8EBEF', borderRadius: 10, padding: 3, gap: 2, flex: isMobile ? 1 : 'none' }}>
       {NAV.map(([v, label]) => {
@@ -176,12 +178,12 @@ export default function App() {
             aria-selected={on}
             onClick={() => go(v)}
             style={{
-              flex: isMobile ? '1 1 auto' : 'none', border: 'none', borderRadius: 8, padding: isMobile ? '6px 4px' : '6px 14px', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
+              flex: isMobile ? '1 1 auto' : 'none', border: 'none', borderRadius: 8, padding: isMobile ? (winW < 360 ? '6px 1px' : '6px 4px') : '6px 14px', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
               background: on ? '#FFFFFF' : 'transparent', color: on ? GREEN : SUB, boxShadow: on ? '0 1px 2px rgba(26,26,26,0.12)' : 'none',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
             }}
           >
-            {winW >= 1120 && <NavIcon v={v} />}
+            {winW >= 1200 && <NavIcon v={v} />}
             {label}
           </button>
         )
@@ -283,7 +285,7 @@ export default function App() {
             }}
           />
         </button>
-        {!isMobile && nav}
+        {!navBelow && nav}
         {view !== 'setup' && (
           <button
             onClick={() => go('setup')}
@@ -330,7 +332,7 @@ export default function App() {
         )}
       </div>
 
-      {isMobile && nav && <div data-print="hide" style={{ display: 'flex', marginBottom: 10, flex: 'none', gap: 4 }}>{nav}{mealBtn}</div>}
+      {navBelow && nav && <div data-print="hide" style={{ display: 'flex', marginBottom: 10, flex: 'none', gap: 4 }}>{nav}{isMobile && mealBtn}</div>}
       <div style={{ flex: fit ? 1 : undefined, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: fit ? 'auto' : undefined }}>
         {view === 'grid' && <GridView {...ctx} fit={fit} />}
         {view === 'import' && <ImportView {...ctx} kind={importKind} />}
@@ -339,6 +341,7 @@ export default function App() {
         {view === 'calendar' && <MonthCalendar data={data} setData={setData} setSnack={setSnack} />}
         {view === 'overtime' && <OvertimeView data={data} setData={setData} setSnack={setSnack} />}
         {view === 'travel' && <TravelView data={data} setData={setData} setSnack={setSnack} />}
+        {view === 'clips' && <ClipsView data={data} setData={setData} setSnack={setSnack} />}
         {view === 'perf' && <PerfView data={data} setData={setData} />}
       </div>
 
@@ -421,6 +424,7 @@ const NAV_PATHS = {
   perf: <><rect x="5" y="3.5" width="14" height="17" rx="2.5" /><path d="M8.5 9l1.6 1.6L13 7.7M8.5 15h7" /></>,
   homeroom: <><circle cx="9" cy="9" r="3" /><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6" /><circle cx="17" cy="9.5" r="2.3" /><path d="M16 14.6c2.3 0 4 1.3 4.5 3.9" /></>,
   overtime: <><circle cx="12" cy="12.5" r="8" /><path d="M12 8v4.8l3 1.8" /></>,
+  clips: <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" />,
   travel: <><path d="M4 18.5l16-6.5L4 5.5l2.5 6.5z" /><path d="M6.5 12H12" /></>,
 }
 function NavIcon({ v }) {

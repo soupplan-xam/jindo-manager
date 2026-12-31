@@ -1,5 +1,6 @@
 import { compute, subjectOf, sectionsOf, toISO } from './logic.js'
 import { defaultHomeroom, DEFAULT_DOCS } from './homeroom.js'
+import { cleanClips } from './clips.js'
 import { defaultOvertime, DEFAULT_OT } from './overtime.js'
 
 const KEY = 'jindo.data.v1'
@@ -21,6 +22,7 @@ export const defaultData = () => ({
   extras: {}, // {'iso|p': '2-1'} 그 날 그 교시에 실제로 한 수업 — 빈 칸이면 보강, 있던 칸이면 교체
   extraKind: {}, // {'iso|p': 'swap'} 교환 수업(진도 셈, 표시만 따로)
   homeroom: defaultHomeroom(), // 담임 출결 안내: 학교·반·담임 이름과 문구 틀(학생 정보는 저장하지 않음)
+  clips: [], // 모음의 링크·글 [{id, name, value, pin}] — 비밀번호는 여기 넣지 않는다(clips.js)
   trips: [], // 출장 [{id, date, kind: in|out, start, end, place, purpose, car, unpaid, ...}]
   travelCfg: {}, // 여비 기준 금액 고친 값(없으면 기본)
   overtime: defaultOvertime(), // 초과근무: 계산 기준·방과후 계획·날짜별 기록
@@ -77,6 +79,7 @@ function normalize(d) {
   for (const k of ['extras', 'extraKind', 'makeups', 'fixed', 'notes', 'todos', 'dayColors', 'cancels', 'colors', 'contents', 'secContents']) if (!out[k] || typeof out[k] !== 'object') out[k] = {}
   migrateMakeups(out)
   out.homeroom = { ...base.homeroom, ...(d.homeroom || {}) }
+  out.clips = cleanClips(d.clips)
   out.trips = Array.isArray(d.trips) ? d.trips : []
   out.ddays = Array.isArray(d.ddays) ? d.ddays : []
   out.repeats = Array.isArray(d.repeats) ? d.repeats.filter(r => r && r.id && r.text && r.start) : []
