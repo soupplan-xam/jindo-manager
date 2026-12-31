@@ -119,8 +119,9 @@ export default function BuddyCard({ data, setData, closeIcon = '×', closeLabel 
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tapChar() } }}
       className={'bd-char' + (poke ? ' bd-hop' : '')}
       style={{ ...(g.style || { cursor: 'pointer' }), position: collapsed ? 'relative' : 'absolute' }}>
-      <img key={poke ? poke.at : 0} src={charImg(set, mood)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom', display: 'block', pointerEvents: 'none' }} />
-      {poke && <Burst key={poke.at} text={poke.word} />}
+      {/* 그림과 말풍선의 key 가 같으면 누를 때마다 옛 그림이 지워지지 않고 쌓인다 */}
+      <img key={'img' + (poke ? poke.at : 0)} src={charImg(set, mood)} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom', display: 'block', pointerEvents: 'none' }} />
+      {poke && <Burst key={'burst' + poke.at} text={poke.word} />}
     </div>
   )
   if (collapsed) return <div style={{ display: 'flex', justifyContent: 'flex-end' }}>{bigChar}</div>
