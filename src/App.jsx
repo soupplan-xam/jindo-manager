@@ -46,13 +46,24 @@ export default function App() {
   // 급식 캐릭터도 같은 방법으로 진도계획표 창 밖에 꺼낸다. 브라우저가 한 번에 하나만 허락하므로 새로 열면 앞의 것은 닫힌다.
   const pipRef = useRef(null) // { win, root, kind: 'widget' | 'buddy' }
   const [pipKind, setPipKind] = useState('')
+  const pipFail = useRef(false)
   const openPip = async (kind, size, title) => {
     if (pipRef.current && pipRef.current.kind === kind) { try { pipRef.current.win.focus() } catch { /* 무시 */ } return true }
-    if (!('documentPictureInPicture' in window)) {
-      return !!window.open(location.pathname + '#' + kind, 'jindo-' + kind, 'popup,width=' + size.width + ',height=' + size.height)
+    // 위젯 프로그램 안에서는 이 기능이 이름만 있고 창이 안 열린다 — 그런 곳에서는 보통 작은 새 창으로 연다(항상 위는 아님)
+    const popup = () => {
+      const w = window.open(location.pathname + '#' + kind, 'jindo-' + kind, 'popup,width=' + size.width + ',height=' + size.height)
+      if (w) w.focus()
+      else setSnack({ text: '창이 막혔습니다. 주소창의 팝업 차단을 풀고 한 번 더 눌러 주세요.', kind: 'none' })
+      return !!w
+    }
+    if (window.jindoDesktop || pipFail.current || !('documentPictureInPicture' in window)) return popup()
+    let win
+    try { win = await window.documentPictureInPicture.requestWindow(size) } catch (e) {
+      console.error(e)
+      pipFail.current = true // 다음부터는 바로 새 창으로
+      return popup()
     }
     try {
-      const win = await window.documentPictureInPicture.requestWindow(size)
       // 이 창의 스타일을 옮긴다
       for (const ss of [...document.styleSheets]) {
         try {
@@ -75,8 +86,10 @@ export default function App() {
         setTimeout(() => me.root.unmount(), 0)
       })
       return true
-    } catch {
-      setSnack({ text: '창을 꺼내지 못했습니다. 크롬이나 엣지 최신 버전에서 다시 시도해 주세요.', kind: 'none' })
+    } catch (e) {
+      console.error(e)
+      try { win.close() } catch { /* 무시 */ }
+      setSnack({ text: '창을 꺼내지 못했습니다. (' + (e && e.name) + ')', kind: 'none' })
       return false
     }
   }

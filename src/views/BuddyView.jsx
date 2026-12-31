@@ -3,6 +3,7 @@ import { loadData, saveData } from '../storage.js'
 import { applyTheme } from '../theme.js'
 import { applyFont } from '../fonts.js'
 import BuddyCard from './BuddyCard.jsx'
+import { BuddyPop } from './BuddyPanel.jsx'
 
 // 바탕화면 캐릭터 — 윈도우 위젯 프로그램의 투명 창(#buddy)에 뜬다.
 // 카드와 캐릭터만 보이고 나머지 빈 곳은 마우스가 바탕화면으로 통과한다(data-hit 인 곳만 받는다).
@@ -21,7 +22,7 @@ export default function BuddyView() {
     window.addEventListener('storage', on)
     return () => window.removeEventListener('storage', on)
   }, [])
-  useEffect(() => { document.documentElement.classList.add('widget-mode', 'widget-clear') }, [])
+  useEffect(() => { if (desk) document.documentElement.classList.add('widget-mode', 'widget-clear'); else document.title = '급식' }, [])
   useEffect(() => { applyTheme(data.cfg.theme) }, [data.cfg.theme])
   useEffect(() => { applyFont(data.cfg.font) }, [data.cfg.font])
   const [fold, setFoldState] = useState(() => { try { return localStorage.getItem(FOLD) === '1' } catch { return false } })
@@ -41,6 +42,8 @@ export default function BuddyView() {
     return () => { document.removeEventListener('mousemove', on); document.removeEventListener('mouseleave', out) }
   }, [])
 
+  // 브라우저나 진도계획표 창에서 따로 연 보통 창 — 투명하지 않으므로 창을 가득 채운다
+  if (!desk) return <BuddyPop data={data} setData={setData} />
   return (
     <div style={{ zoom: Z === 1 ? undefined : Z, height: 'calc(100vh / ' + Z + ')', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', padding: '8px 34px 54px 8px', boxSizing: 'border-box', userSelect: 'none' }}>
       <BuddyCard data={data} setData={setData} collapsed={fold} onExpand={() => { setFold(false); if (desk && desk.moveBuddy) desk.moveBuddy(0, 0, true) }} onClose={() => setFold(true)} closeIcon="−" closeLabel="접기"
