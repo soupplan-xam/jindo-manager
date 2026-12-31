@@ -212,3 +212,26 @@ export async function fetchWeather(place) {
   keep(key, out)
   return out
 }
+
+// 날짜별 날씨(지난 7일 ~ 앞으로 15일) — { now: {temp, code}, days: { iso: {code, max, min, rain} } }
+export async function fetchForecast(place) {
+  if (!place) return null
+  const key = 'wxd.' + place.lat.toFixed(2) + ',' + place.lon.toFixed(2)
+  const hit = cached(key, 30 * 60000)
+  if (hit !== undefined) return hit
+  const res = await fetch('https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({
+    latitude: place.lat, longitude: place.lon, timezone: 'Asia/Seoul', past_days: 7, forecast_days: 16,
+    current: 'temperature_2m,weather_code', daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max',
+  }))
+  if (!res.ok) throw new Error('날씨를 받지 못했습니다 (HTTP ' + res.status + ')')
+  const j = await res.json()
+  const D = j.daily || { time: [] }
+  const days = {}
+  D.time.forEach((t, i) => {
+    if (D.weather_code[i] == null) return
+    days[t] = { code: D.weather_code[i], max: Math.round(D.temperature_2m_max[i]), min: Math.round(D.temperature_2m_min[i]), rain: (D.precipitation_probability_max || [])[i] ?? null }
+  })
+  const out = { now: j.current ? { temp: Math.round(j.current.temperature_2m), code: j.current.weather_code } : null, days }
+  keep(key, out)
+  return out
+}

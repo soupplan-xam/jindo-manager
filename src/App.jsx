@@ -17,6 +17,8 @@ import useNotifier from './useNotifier.js'
 import { applyFont, weightClass } from './fonts.js'
 import { applyTheme } from './theme.js'
 import WidgetView from './views/WidgetView.jsx'
+import BuddyPanel from './views/BuddyPanel.jsx'
+import { Ic, BOWL } from './views/BuddyCard.jsx'
 import { createRoot } from 'react-dom/client'
 import Snackbar from './views/Snackbar.jsx'
 import useWindowWidth from './useWindowWidth.js'
@@ -37,6 +39,7 @@ export default function App() {
     return () => window.removeEventListener('storage', on)
   }, [])
   const [syncOpen, setSyncOpen] = useState(false)
+  const [mealOpen, setMealOpen] = useState(false) // [급식] 캐릭터
 
   // 위젯 — 크롬·엣지의 「항상 위 작은 창」(문서 PIP)으로 띄운다. 설치 없이 이 창의 데이터를 그대로 쓴다.
   // 지원하지 않는 브라우저는 #widget 을 작은 새 창으로 연다(항상 위는 아님).
@@ -86,7 +89,7 @@ export default function App() {
     document.body.dataset.printScale = data.cfg.printScale || 'l'
   }, [data.cfg.printScale])
 
-  const { isMobile, isCompact, height: winH } = useWindowWidth()
+  const { isMobile, isCompact, width: winW, height: winH } = useWindowWidth()
   const [view, setView] = useState(() => (loadData().setupDone ? 'grid' : 'setup'))
   const [weekOffset, setWeekOffset] = useState(0)
   const [importKind, setImportKind] = useState('timetable')
@@ -159,12 +162,21 @@ export default function App() {
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
             }}
           >
-            {!isMobile && <NavIcon v={v} />}
+            {winW >= 1120 && <NavIcon v={v} />}
             {label}
           </button>
         )
       })}
     </div>
+  ) : null
+
+  // [급식] — PC는 위쪽 버튼 줄, 휴대폰은 화면 탭 옆(위쪽 줄은 좁아서 연동·설정이 밀려난다)
+  const mealBtn = view !== 'setup' && data.setupDone ? (
+    <button onClick={() => setMealOpen(o => !o)} aria-expanded={mealOpen} title="오늘 급식·할 일·메모를 알려 주는 캐릭터" className="hov"
+      style={{ ...iconBtn, alignItems: 'center', gap: isMobile ? 3 : 4, fontSize: isMobile ? 13 : 12.5, fontWeight: 700, whiteSpace: 'nowrap', color: isMobile || mealOpen ? GREEN : SUB }}>
+      <Ic d={BOWL} size={isMobile ? 15 : 17} />
+      급식
+    </button>
   ) : null
 
   const ctx = { data, patch, setData, computed, today, snack, setSnack, go, goImport, openSchools, weekOffset, setWeekOffset, stagger }
@@ -261,6 +273,7 @@ export default function App() {
             <GuideIcon />
           </button>
         )}
+        {!isMobile && mealBtn}
         {!isMobile && view !== 'setup' && data.setupDone && (
           <button onClick={openWidget} title="항상 위에 뜨는 작은 위젯 창 띄우기 (설치 필요 없음)" className="hov" style={{ ...iconBtn, gap: 4, fontSize: 12.5, fontWeight: 600, color: pipOpen ? GREEN : SUB }}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2" /><rect x="12" y="10" width="7" height="6" rx="1" /></svg>
@@ -291,7 +304,7 @@ export default function App() {
         )}
       </div>
 
-      {isMobile && nav && <div data-print="hide" style={{ display: 'flex', marginBottom: 10, flex: 'none' }}>{nav}</div>}
+      {isMobile && nav && <div data-print="hide" style={{ display: 'flex', marginBottom: 10, flex: 'none', gap: 4 }}>{nav}{mealBtn}</div>}
       <div style={{ flex: fit ? 1 : undefined, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: fit ? 'auto' : undefined }}>
         {view === 'grid' && <GridView {...ctx} fit={fit} />}
         {view === 'import' && <ImportView {...ctx} kind={importKind} />}
@@ -303,6 +316,10 @@ export default function App() {
         {view === 'perf' && <PerfView data={data} setData={setData} />}
       </div>
 
+      {mealOpen && (
+        <BuddyPanel data={data} setData={setData} sync={sync} isMobile={isMobile} zoom={fs} onClose={() => setMealOpen(false)}
+          onPickSchool={() => { if (isMobile) setMealOpen(false); setSettingsOpen(true) }} />
+      )}
       {syncOpen && <SyncModal sync={sync} onClose={() => setSyncOpen(false)} />}
       <SyncConflictModal sync={sync} data={data} />
       {settingsOpen && (

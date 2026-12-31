@@ -122,7 +122,7 @@ function setMode(mode) {
 // ---- 바탕화면 캐릭터(#buddy) ----
 // 테두리·바탕 없는 투명 창. 캐릭터·말풍선 위에서만 마우스를 받고 나머지는 바탕화면으로 통과한다.
 // 다른 창 위에 늘 떠 있고(작업 표시줄엔 안 보임), 캐릭터를 끌면 창이 따라 움직인다.
-const BUDDY_W = 300, BUDDY_H = 560
+const BUDDY_W = 332, BUDDY_H = 700
 function createBuddy() {
   const st = readState()
   const area = screen.getPrimaryDisplay().workArea

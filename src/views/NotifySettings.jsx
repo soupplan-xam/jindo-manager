@@ -10,14 +10,14 @@ export default function NotifySettings({ data, setData }) {
   const [msg, setMsg] = useState('')
   const carry = data.cfg.carry !== false
   const perm = notifySupported() ? Notification.permission : 'unsupported'
-  const turn = async on => {
+  const turn = async (on, key = 'on') => {
     setMsg('')
     if (on) {
       if (!notifySupported()) { setMsg('이 브라우저는 알림을 지원하지 않습니다. 아이폰은 홈 화면에 추가한 앱에서만 됩니다.'); return }
       const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
       if (p !== 'granted') { setMsg('알림이 막혀 있습니다. 브라우저(또는 휴대폰 설정)에서 이 사이트의 알림을 허용해 주세요.'); return }
     }
-    setPref(saveNotify({ on }))
+    setPref(saveNotify({ [key]: on }))
   }
   const test = async () => {
     const s = morningSummary(data, toISO(new Date())) || { title: '오늘 할 일 0개', body: '알릴 할 일이 없는 날은 알림을 보내지 않습니다.' }
@@ -41,6 +41,11 @@ export default function NotifySettings({ data, setData }) {
         정한 시각이 지나면 하루 한 번 「오늘 할 일 · 지난 할 일 · D-day(오늘·내일)」를 알립니다.
         <b style={{ color: SUB }}> 진도계획표나 위젯이 열려 있을 때만 옵니다</b> — 앱을 닫아 둔 휴대폰으로는 오지 않습니다. 알릴 것이 없는 날은 보내지 않습니다.
       </div>
+      <label style={row}>
+        <input type="checkbox" checked={!!pref.times && perm === 'granted'} onChange={e => turn(e.target.checked, 'times')} style={{ accentColor: GREEN, margin: 0 }} />
+        할 일 시간 알림 (이 기기)
+      </label>
+      <div style={{ fontSize: 12, color: FAINT, marginTop: -6, lineHeight: 1.5 }}>「3시 회의」, 「15:30 협의회」처럼 시각을 적은 할 일을 10분 전과 정각에 알립니다. 역시 열려 있을 때만 옵니다.</div>
       {msg && <div role="status" style={{ fontSize: 12.5, color: /보냈/.test(msg) ? SUB : WARN }}>{msg}</div>}
     </div>
   )

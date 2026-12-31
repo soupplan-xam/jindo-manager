@@ -37,6 +37,7 @@ export const defaultData = () => ({
   notes: {}, // {'iso|p': '3·15번 결시'} 그 날 그 칸에만 붙는 메모 — 차시별 내용과 달리 다른 반에 퍼지지 않는다
   fixed: {}, // {'요일-교시': '창체'} 매주 고정 시간 — 반이 아니고 진도를 세지 않는다(창체·동아리 등). 칸 메모만 붙인다
   makeups: {}, // {'iso|p': {place}} 보강 — 반이 아니라 장소로 적고, 진도를 세지 않는다
+  // mealCfg(급식 캐릭터 설정)·memoPad(메모장 글)는 쓸 때 생긴다 — buddy.js
   memos: {}, // 구버전 칸별 메모 — 로드 시 contents로 이관됨
   cfg: {
     examReset: false,
