@@ -15,6 +15,7 @@ export default function BuddyPanel({ data, setData, sync, isMobile, zoom = 1, on
   }, [onClose])
   // 화면 밖으로 나가 다시 못 잡는 일이 없게 가장자리에서 멈춘다
   const move = (dx, dy) => {
+    if (!box.current) return // 끄는 도중에 닫혔다
     const r = box.current.getBoundingClientRect()
     const cx = Math.min(Math.max(dx, 8 - r.left), window.innerWidth - 8 - r.right)
     const cy = Math.min(Math.max(dy, 8 - r.top), window.innerHeight - 8 - r.bottom)

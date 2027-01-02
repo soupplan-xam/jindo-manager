@@ -14,13 +14,13 @@ const base = () => Object.assign(defaultData(), {
 // 1차 뒤에만 초기화: 구간 2개
 let d = base(); d.cfg.examReset = true; d.cfg.examId = 1
 assert.deepEqual(sectionsOf(d).map(s => [s.key, s.label]), [['start', '1차 정기시험 전'], ['after:1', '1차 정기시험 후']])
-let c = compute(d)
+let c = compute(d, '2026-11-02')
 assert.deepEqual([c.sessions['2026-10-12|1'].num, c.sessions['2026-10-12|1'].sec], [2, 'start'])
 assert.deepEqual([c.sessions['2026-10-26|1'].num, c.sessions['2026-10-26|1'].sec], [1, 'after:1'])
 
 // 모든 고사 뒤마다: 2차 뒤에도 1부터, 구간 3개
 d.cfg.examId = 'all'
-c = compute(d)
+c = compute(d, '2026-11-02')
 assert.deepEqual(sectionsOf(d).map(s => s.key), ['start', 'after:1', 'after:2'])
 assert.deepEqual([c.sessions['2026-12-14|1'].num, c.sessions['2026-12-14|1'].sec], [1, 'after:2'])
 // 1차 뒤 구간의 진도: 2차 전까지 (10.26~11.30 월요일 6번)
@@ -42,8 +42,8 @@ assert.equal(contentOf(d, 'after:1', '국어', 1), '1차 후 1차시')
 // 예전 내용(구간 없음) → 이미 시작된 구간마다 복사, 앞으로 올 구간은 비움
 const old = { ...base(), contents: { 국어: { 1: '예전 1차시', 2: '예전 2차시' } } }
 old.cfg = { ...old.cfg, examReset: true, examId: 'all' }
-const today = new Date().toISOString().slice(0, 10)
-const m = coerceData(old)
+const today = '2026-11-10' // 오늘 날짜에 따라 결과가 바뀌지 않게 정해 둔다
+const m = coerceData(old, today)
 assert.deepEqual(m.contents, {})
 assert.equal(contentOf(m, 'start', '국어', 2), '예전 2차시')
 for (const s of sectionsOf(m)) {

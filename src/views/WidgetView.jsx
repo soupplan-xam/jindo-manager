@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { loadData, saveData } from '../storage.js'
-import { compute, toISO, fromISO, DAYS, GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, RED, colorOf, subjectOf, contentOf, ddayText, upcomingDdays } from '../logic.js'
+import { loadData, saveQuiet } from '../storage.js'
+import { compute, toISO, fromISO, DAYS, GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, RED, colorOf, subjectOf, contentOf, ddayText, examDdayText, upcomingDdays } from '../logic.js'
 import useTodayInfo from '../useTodayInfo.js'
 import useCloudSync from '../useCloudSync.js'
 import useNotifier from '../useNotifier.js'
@@ -45,7 +45,7 @@ const todoColor = k => (TODO_COLORS.find(x => x.k === (k || '')) || TODO_COLORS[
 // shared: 본 창(진도계획표) 안에서 항상 위 작은 창(문서 PIP)으로 띄울 때 본 창의 데이터를 그대로 쓴다
 export default function WidgetView({ shared = null }) {
   const [ownData, setDataState] = useState(loadData)
-  const setOwn = fn => setDataState(d => { const n = typeof fn === 'function' ? fn(d) : fn; saveData(n); return n })
+  const setOwn = fn => setDataState(d => { const n = typeof fn === 'function' ? fn(d) : fn; saveQuiet(n); return n })
   const data = shared ? shared.data : ownData
   const setData = shared ? shared.setData : setOwn
   const [pref, setPrefState] = useState(readPref)
@@ -102,7 +102,7 @@ export default function WidgetView({ shared = null }) {
   }
   const info = useTodayInfo(data, { meal: false, weather: false })
   const today = info.today
-  const computed = useMemo(() => compute(data), [data])
+  const computed = useMemo(() => compute(data, today), [data, today])
   const d = fromISO(today)
 
   const lessons = []
@@ -116,7 +116,7 @@ export default function WidgetView({ shared = null }) {
   const dday = exam ? Math.round((fromISO(exam.start) - d) / 86400000) : null
   const P = info.period
   const tab = pref.tab === 'week' ? 'week' : 'month'
-  const ddays = [...(exam ? [{ id: 'exam', name: exam.name, days: dday }] : []), ...upcomingDdays(data, today)].slice(0, 5)
+  const ddays = [...(exam ? [{ id: 'exam', name: exam.name, days: dday, text: examDdayText(exam, today) }] : []), ...upcomingDdays(data, today)].slice(0, 5)
 
   const section = (title, body, extra) => (
     <section style={{ padding: '10px 14px', borderTop: '1px solid ' + LINE_SOFT }}>
@@ -252,7 +252,7 @@ export default function WidgetView({ shared = null }) {
         {pref.dday && ddays.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', alignItems: 'baseline', fontSize: 12, color: inv ? INK : SUB, padding: '0 14px 6px' }}>
             {ddays.map(x => (
-              <span key={x.id}><b style={{ fontSize: 13, color: x.days <= 7 ? '#D9480F' : INK }}>{ddayText(x.days)}</b> {x.name}</span>
+              <span key={x.id}><b style={{ fontSize: 13, color: x.days <= 7 ? '#D9480F' : INK }}>{x.text || ddayText(x.days)}</b> {x.name}</span>
             ))}
           </div>
         )}

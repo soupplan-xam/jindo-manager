@@ -35,10 +35,11 @@ export function offReasonOf(data, iso, dow) {
   return ev ? (/방학/.test(ev.name) ? '방학' : '휴업일') : null
 }
 
-export default function MonthCalendar({ data, setData, setSnack }) {
+export default function MonthCalendar({ data, setData, setSnack, at }) {
   const { isMobile } = useWindowWidth()
-  const today = toISO(new Date())
-  const [ym, setYm] = useState(() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() } })
+  const now = () => at || new Date() // at: 지난 기록을 볼 때 처음 펼칠 날
+  const today = toISO(now())
+  const [ym, setYm] = useState(() => { const d = now(); return { y: d.getFullYear(), m: d.getMonth() } })
   const [sel, setSel] = useState(today)
   const [draft, setDraft] = useState('')
   const [draftColor, setDraftColor] = useState('')
@@ -64,7 +65,7 @@ export default function MonthCalendar({ data, setData, setSnack }) {
   }, [ym])
 
   const move = n => setYm(({ y, m }) => { const d = new Date(y, m + n, 1); return { y: d.getFullYear(), m: d.getMonth() } })
-  const goToday = () => { const d = new Date(); setYm({ y: d.getFullYear(), m: d.getMonth() }); setSel(today) }
+  const goToday = () => { const d = now(); setYm({ y: d.getFullYear(), m: d.getMonth() }); setSel(today) }
 
   const eventsOn = iso => data.events.filter(e => e.start <= iso && iso <= e.end)
   // 출근 안 하는 날 — 주말·공휴일·휴업일(일정 유형 휴업일, 또는 이름에 휴업·방학·휴일). 직접 칠한 색이 우선한다

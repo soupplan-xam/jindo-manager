@@ -1,11 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { DAYS, GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, RED, SECTION_TITLE, CHIP_BTN, CHIP_BTN_OFF, addDays, fromISO, toISO, colorOf, subjectOf, progressFor, progressGroups, contentOf, withContent, ddayText, upcomingDdays, printSizes, fitScale } from '../logic.js'
+import { DAYS, GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, RED, SECTION_TITLE, CHIP_BTN, CHIP_BTN_OFF, addDays, fromISO, toISO, colorOf, subjectOf, progressFor, progressGroups, contentOf, withContent, ddayText, examDdayText, upcomingDdays, printSizes, fitScale } from '../logic.js'
 import ContentsPanel from './ContentsPanel.jsx'
 import useTodayInfo from '../useTodayInfo.js'
 import { periodLabel, NOW_BG } from './TodayCards.jsx'
 import DateField from './DateField.jsx'
 import Palette from './Palette.jsx'
-import useWindowWidth from '../useWindowWidth.js'
+import useWindowWidth, { zoomOf } from '../useWindowWidth.js'
 import useSplit from '../useSplit.js'
 import { DEFAULT_BELLS } from '../today.js'
 
@@ -34,7 +34,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
     const el = popRef.current
     if (!pop || !el) return
     const h = el.offsetHeight
-    const vh = window.innerHeight
+    const vh = window.innerHeight / pop.z
     let top = pop.y + 2
     if (top + h > vh - 8) {
       const above = (pop.yTop ?? pop.y) - 2 - h
@@ -230,7 +230,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
     }
     if (!s.num) return
     const examStart = exam ? exam.start : null
-    const cnt = (perClass[s.cls] || []).filter(x => x.num > s.num && (!examStart || x.iso < examStart)).length
+    const cnt = (perClass[s.cls] || []).filter(x => x.sec === s.sec && x.num > s.num && (!examStart || x.iso < examStart)).length
     setData(d => ({ ...d, cancels: { ...d.cancels, [key]: { reason, kind } } }))
     setPop(null)
     setSnack({
@@ -270,9 +270,9 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
       style={{
         position: 'fixed', width: W, background: '#FFFFFF', border: '1px solid ' + LINE, borderRadius: 8,
         boxShadow: '0 10px 28px rgba(26,26,26,0.16)', zIndex: 80, textAlign: 'left', cursor: 'default',
-        maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', boxSizing: 'border-box',
-        left: Math.max(8, Math.min(pop.x, window.innerWidth - W - 8)),
-        top: Math.max(8, Math.min(pop.y + 2, window.innerHeight - 280)), // 첫 자리. 그린 뒤 popRef 높이를 재서 다시 맞춘다
+        maxHeight: 'calc(' + 100 / pop.z + 'vh - 16px)', overflowY: 'auto', boxSizing: 'border-box',
+        left: Math.max(8, Math.min(pop.x, window.innerWidth / pop.z - W - 8)),
+        top: Math.max(8, Math.min(pop.y + 2, window.innerHeight / pop.z - 280)), // 첫 자리. 그린 뒤 popRef 높이를 재서 다시 맞춘다
       }}
     >
       <div style={{ padding: '9px 14px', fontSize: 13, color: SUB, borderBottom: '1px solid ' + LINE_SOFT }}>
@@ -517,7 +517,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 10 }}>
             <button
-              onClick={() => { if (popCell.num) setContent(popCell.cls, popCell.num, pop.draft, popCell.sec); setPop(null) }}
+              onClick={() => { if (popCell && popCell.num) setContent(popCell.cls, popCell.num, pop.draft, popCell.sec); setPop(null) }}
               style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 13, fontWeight: 700, color: GREEN }}
             >
               저장
@@ -525,7 +525,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
           </div>
         </div>
       )}
-      {pop.mode === 'color' && (
+      {pop.mode === 'color' && popCell && (
         <div style={{ padding: '11px 14px 13px' }}>
           <div style={{ fontSize: 12, color: FAINT, marginBottom: 8 }}>{popCell.cls}</div>
           <Palette
@@ -598,8 +598,8 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
             // 칸을 누르면 차시별 내용도 그 반의 과목으로 따라간다
             if (s && !s.makeup && !s.activity) setActiveSubject(subjectOf(data, s.cls))
             // 표가 overflow:hidden 이라 팝오버는 화면 좌표로 띄운다
-            const r = e.currentTarget.getBoundingClientRect()
-            setPop({ key, mode: s ? 'menu' : 'pick', draft: s ? cont : '', x: r.left, y: r.bottom, yTop: r.top })
+            const r = e.currentTarget.getBoundingClientRect(), z = zoomOf(e.currentTarget)
+            setPop({ key, mode: s ? 'menu' : 'pick', draft: s ? cont : '', x: r.left / z, y: r.bottom / z, yTop: r.top / z, z })
             setMenuOpen(false)
           } : undefined}
           style={{
@@ -896,7 +896,8 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
               <td style={{ ...ptd, background: '#F2F4F6', textAlign: 'center', verticalAlign: 'middle', fontSize: Math.max(9, P.day - 1.5), color: '#777' }}>{p}</td>
               {w.days.map(day => {
                 const s = sessions[day.iso + '|' + p]
-                if (!s) return <td key={day.iso} style={ptd} />
+                const memo = P.showCont && notes[day.iso + '|' + p]
+                if (!s) return <td key={day.iso} style={ptd}>{memo && <div style={{ padding: '4px 6px', fontSize: Math.max(8.5, P.cont - 0.5), lineHeight: 1.35, color: NOTE_FG, wordBreak: 'break-all' }}>✎ {memo}</div>}</td>
                 if (s.activity) {
                   return (
                     <td key={day.iso} style={{ ...ptd, background: ACT_BG }}>
@@ -912,6 +913,7 @@ export default function GridView({ data, setData, computed, today, setSnack, go,
                         <span style={{ fontSize: P.cls, fontWeight: 700, color: '#555' }}>{s.place}</span>
                         <span style={{ fontSize: Math.max(8.5, P.cls - 1), color: '#555', marginLeft: 'auto' }}>보강</span>
                       </div>
+                      {memo && <div style={{ padding: '0 6px 4px', fontSize: Math.max(8.5, P.cont - 0.5), lineHeight: 1.35, color: NOTE_FG, wordBreak: 'break-all' }}>✎ {memo}</div>}
                     </td>
                   )
                 }
@@ -1138,7 +1140,6 @@ function DashStrip({ data, setData, computed, today, setUI, setWeekOffset, mon0,
     setWeekOffset(Math.round((m - mon0) / (7 * 86400000)))
   }
 
-  const dday = exam ? Math.round((fromISO(exam.start) - todayD) / 86400000) : null
   const ddays = upcomingDdays(data, today)
   const [ddAdd, setDdAdd] = useState(null) // { name, date } 넣는 중
   // 최대 차시보다 2차시 이상 느린 반 — 고사 카드에서 경고로 보여준다
@@ -1260,7 +1261,7 @@ function DashStrip({ data, setData, computed, today, setUI, setWeekOffset, mon0,
               {exam ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                   <div style={{ fontSize: 26, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.02em', whiteSpace: 'nowrap', flex: 'none' }}>
-                    D-{dday}
+                    {examDdayText(exam, today)}
                   </div>
                   {risky.length > 0 && (
                     <div style={{ minWidth: 0 }}>
@@ -1363,14 +1364,6 @@ function PanelIcon({ open }) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <line x1="14" y1="4" x2="14" y2="20" />
       {open ? <polyline points="19 9 16.5 12 19 15" /> : <polyline points="16 9 18.5 12 16 15" />}
-    </svg>
-  )
-}
-
-function Chevron({ open }) {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 150ms' }}>
-      <polyline points="5 9 12 16 19 9" />
     </svg>
   )
 }

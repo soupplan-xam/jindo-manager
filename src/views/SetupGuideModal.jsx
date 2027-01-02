@@ -21,7 +21,7 @@ export default function SetupGuideModal({ data, patch, onClose }) {
   const pickSem = n => {
     if (n === semNum) return
     const evs = (data.events || []).map(e => ({ date: e.start, name: e.name }))
-    const g = guessSemester(evs, toISO(new Date()), n)
+    const g = guessSemester(evs, data.semStart || toISO(new Date()), n)
     patch({ semStart: g.start, semEnd: g.end })
   }
 

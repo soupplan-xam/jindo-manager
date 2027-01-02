@@ -11,5 +11,7 @@ assert.equal(holidayOn('2026-09-25'), '추석')
 assert.equal(holidayOn('2026-10-05'), '대체공휴일')
 assert.equal(holidayOn('2026-09-28'), null) // 추석이 토요일과 겹쳐도 대체공휴일 없음
 assert.equal(holidayOn('2027-02-08'), '대체공휴일')
+assert.equal(holidayOn('2026-05-01'), '노동절')
+assert.equal(holidayOn('2027-05-03'), '대체공휴일') // 노동절이 토요일
 assert.equal(holidayOn('2026-11-05'), null)
 console.log('PASS: solar terms (known dates), holiday table')

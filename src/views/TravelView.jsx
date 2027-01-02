@@ -6,9 +6,9 @@ import DateField from './DateField.jsx'
 import useWindowWidth from '../useWindowWidth.js'
 
 // 출장 여비 — 출장을 적으면 「공무원 여비 규정」 기준 예상 여비를 계산한다(참고용).
-export default function TravelView({ data, setData, setSnack }) {
+export default function TravelView({ data, setData, setSnack, at }) {
   const { isMobile } = useWindowWidth()
-  const now = new Date()
+  const now = at || new Date()
   const trips = data.trips || []
   const cfg = { ...DEFAULT_TRAVEL, ...(data.travelCfg || {}), lodging: { ...DEFAULT_TRAVEL.lodging, ...((data.travelCfg || {}).lodging || {}) } }
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() })
@@ -27,6 +27,7 @@ export default function TravelView({ data, setData, setSnack }) {
   const save = () => {
     if (!form.date) return
     const t = { ...form }
+    if (t.endDate && t.endDate <= t.date) t.endDate = '' // 시작일을 뒤로 옮기면 마치는 날이 앞에 남는다
     if (t.kind === 'in') { delete t.endDate; delete t.fare; delete t.lodgingCost; delete t.region }
     setData(d => {
       const list0 = [...(d.trips || [])]

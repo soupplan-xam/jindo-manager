@@ -138,12 +138,14 @@ export async function neisSchedule(school, fromIso, toIso) {
   return [...merged.values()].sort((a, b) => (a.date === b.date ? a.name.localeCompare(b.name, 'ko') : a.date < b.date ? -1 : 1))
 }
 
+const lastFeb = y => y + '-02-' + new Date(y, 2, 0).getDate() // 윤년은 29일
+
 // 학년도 구간 — 3월 1일부터 이듬해 2월 말까지. 기준일이 1·2월이면 전년도 학년도다.
 export function schoolYearRange(baseIso) {
   const y = Number(baseIso.slice(0, 4))
   const m = Number(baseIso.slice(5, 7))
   const start = m >= 3 ? y : y - 1
-  return { from: start + '-03-01', to: start + 1 + '-02-28' }
+  return { from: start + '-03-01', to: lastFeb(start + 1) }
 }
 
 // 받아온 학사일정에서 지금 학기의 시작·종료일을 추정한다.
@@ -158,12 +160,13 @@ export function guessSemester(events, baseIso, forceSem) {
 
   const win = sem === 1
     ? { from: schoolYear + '-03-01', to: schoolYear + '-07-31' }
-    : { from: schoolYear + '-08-01', to: schoolYear + 1 + '-02-28' }
+    : { from: schoolYear + '-08-01', to: lastFeb(schoolYear + 1) }
   const inWin = list => list.filter(ev => win.from <= ev.date && ev.date <= win.to)
 
   const all = inWin(events || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1))
   const startEv = all.find(ev => /개학|시업|입학식/.test(ev.name))
-  const endEv = all.filter(ev => /방학/.test(ev.name)).pop()
+  // 방학 기간(날마다 「겨울방학」)이나 방학 중 일정이 아니라 학기를 닫는 날. 2학기는 겨울방학식보다 종업식이 뒤다
+  const endEv = all.filter(ev => /종업식/.test(ev.name)).pop() || all.filter(ev => /방학식/.test(ev.name)).pop() || all.filter(ev => /방학/.test(ev.name)).pop()
 
   const start = (startEv && startEv.date) || (all[0] && all[0].date) ||
     (sem === 1 ? schoolYear + '-03-02' : schoolYear + '-08-17')

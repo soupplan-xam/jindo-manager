@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, WARN, RED, SECTION_TITLE, toISO } from '../logic.js'
 import { dateText } from '../homeroom.js'
 import { findByName, isIOS, isPhone, onPhone, smsHref } from '../contacts.js'
+import { schoolYearOf } from '../years.js'
 import { daysLeft, docDays, dueOf, leftText, remindMessage } from '../papers.js'
 
 const link = { border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontSize: 13, color: SUB }
@@ -26,7 +27,8 @@ export default function PapersPanel({ data, setData, papers, setPapers, contacts
 
   const rows = papers.map(p => { const due = dueOf(p, data); return { ...p, due, left: daysLeft(due, today) } })
   const wait = rows.filter(p => !p.done).sort((a, b) => a.due.localeCompare(b.due) || a.name.localeCompare(b.name, 'ko'))
-  const done = rows.filter(p => p.done).sort((a, b) => b.done.localeCompare(a.done) || b.start.localeCompare(a.start))
+  const done = rows.filter(p => p.done).sort((a, b) => schoolYearOf(b.start) - schoolYearOf(a.start) || b.done.localeCompare(a.done) || b.start.localeCompare(a.start))
+  const manyYears = new Set(done.map(p => schoolYearOf(p.start))).size > 1 || done.some(p => schoolYearOf(p.start) !== schoolYearOf(today))
 
   const check = (p, on) => {
     if (!setPapers(l => l.map(x => (x.id === p.id ? { ...x, done: on ? today : '' } : x)))) return
@@ -97,13 +99,16 @@ export default function PapersPanel({ data, setData, papers, setPapers, contacts
       {done.length > 0 && (
         <div style={{ marginTop: 18 }}>
           <button type="button" aria-expanded={showDone} onClick={() => setShowDone(o => !o)} style={{ ...link, fontWeight: 700, padding: '6px 0' }}>{showDone ? '▾' : '▸'} 받은 서류 {done.length}건</button>
-          {showDone && done.map(p => (
-            <div key={p.id} style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid ' + LINE_SOFT }}>
+          {showDone && done.map((p, i) => (
+            <React.Fragment key={p.id}>
+            {manyYears && (!i || schoolYearOf(done[i - 1].start) !== schoolYearOf(p.start)) && <div style={{ fontSize: 12.5, fontWeight: 700, color: INK, padding: '10px 0 2px' }}>{schoolYearOf(p.start)}학년도</div>}
+            <div style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid ' + LINE_SOFT }}>
               {box(p, true)}
               <span style={{ flex: 1, minWidth: 0, fontSize: 14, color: SUB }}><b style={{ fontWeight: 600 }}>{p.name}</b> {what(p)}</span>
               <span style={{ fontSize: 12, color: FAINT, flex: 'none' }}>{dateText(p.done)} 받음</span>
               {del(p)}
             </div>
+            </React.Fragment>
           ))}
           {showDone && <button type="button" onClick={clearDone} style={{ ...link, color: WARN, padding: '10px 0' }}>받은 서류 기록 모두 지우기</button>}
         </div>

@@ -1,3 +1,4 @@
+import { zoomOf } from '../useWindowWidth.js'
 import React, { useEffect, useRef, useState } from 'react'
 import { GREEN, INK, SUB, FAINT, LINE, LINE_SOFT, RED, DAYS, fromISO, toISO, addDays, colorOf } from '../logic.js'
 import { holidayOn, solarTermOn } from '../kcal.js'
@@ -97,8 +98,8 @@ export function MiniWeek({ glass = false, inv = false, data, setData, computed, 
   const openCtx = (ev, key) => {
     ev.preventDefault()
     ev.stopPropagation()
-    const r = boxRef.current.getBoundingClientRect()
-    setCtx({ key, x: Math.min(ev.clientX - r.left, r.width - 130), y: Math.min(ev.clientY - r.top, r.height - 80) })
+    const r = boxRef.current.getBoundingClientRect(), z = zoomOf(boxRef.current)
+    setCtx({ key, x: Math.min((ev.clientX - r.left) / z, r.width / z - 130), y: Math.min((ev.clientY - r.top) / z, r.height / z - 80) })
   }
   const removeNote = key => {
     const text = notes[key]
@@ -144,7 +145,7 @@ export function MiniWeek({ glass = false, inv = false, data, setData, computed, 
           const d = fromISO(iso)
           const isToday = iso === today
           return (
-            <div key={iso} style={{ textAlign: 'center', padding: '6px 0', fontSize: 13, fontWeight: 700, color: isToday ? (glass ? INK : GREEN) : holidayOn(iso) ? inkOf(RED, inv) : SUB, fontWeight: isToday && glass ? 800 : 700, background: glass ? (isToday ? (inv ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.4)') : 'transparent') : isToday ? 'var(--accent-soft)' : '#F2F4F6', borderLeft: glass ? 'none' : line, borderRadius: glass ? 9 : 0, position: glass ? 'static' : 'sticky', top: 0, zIndex: 1 }}>
+            <div key={iso} style={{ textAlign: 'center', padding: '6px 0', fontSize: 13, color: isToday ? (glass ? INK : GREEN) : holidayOn(iso) ? inkOf(RED, inv) : SUB, fontWeight: isToday && glass ? 800 : 700, background: glass ? (isToday ? (inv ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.4)') : 'transparent') : isToday ? 'var(--accent-soft)' : '#F2F4F6', borderLeft: glass ? 'none' : line, borderRadius: glass ? 9 : 0, position: glass ? 'static' : 'sticky', top: 0, zIndex: 1 }}>
               {DAYS[d.getDay()]} {d.getMonth() + 1}.{d.getDate()}
             </div>
           )
@@ -297,8 +298,8 @@ export function MiniMonth({ glass = false, inv = false, data, setData, today }) 
   const openCtx = (ev, iso, id, late) => {
     ev.preventDefault()
     ev.stopPropagation()
-    const r = boxRef.current.getBoundingClientRect()
-    setCtx({ iso, id, late: !!late, x: Math.min(ev.clientX - r.left, r.width - 170), y: Math.min(ev.clientY - r.top, r.height - 150) })
+    const r = boxRef.current.getBoundingClientRect(), z = zoomOf(boxRef.current)
+    setCtx({ iso, id, late: !!late, x: Math.min((ev.clientX - r.left) / z, r.width / z - 170), y: Math.min((ev.clientY - r.top) / z, r.height / z - 150) })
   }
   useCtxClose(ctx, setCtx)
   const toggle = (iso, id) => setData(d => toggleTodo(d, iso, id))

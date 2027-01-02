@@ -7,13 +7,14 @@ import { BellSettings } from './TodaySettings.jsx'
 import NotifySettings from './NotifySettings.jsx'
 import { FONTS, applyFont, fontReady, fontFamily, WEIGHTS } from '../fonts.js'
 import { THEMES, applyTheme } from '../theme.js'
+import YearsPanel from './YearsPanel.jsx'
 import Modal from './Modal.jsx'
 
-export default function SettingsModal({ data, setData, computed, today, setSnack, onClose, onResetSetup, onImport, onSchools }) {
+export default function SettingsModal({ data, setData, computed, today, setSnack, onClose, onResetSetup, onImport, onSchools, openSec = '', onPast, onBeginTerm }) {
   const [confirmClear, setConfirmClear] = useState(false)
   const cfg = data.cfg
   const weeks = cfg.printWeeks || 1 // 인쇄 범위 — 고를 수 있는 크기가 여기에 달렸다
-  const [open, setOpen] = useState({ mode: true, sem: true, count: true, targetExam: true, view: false, dash: false, print: false, school: false, bells: false, install: false, data: false, file: false })
+  const [open, setOpen] = useState({ mode: true, sem: true, count: true, targetExam: true, years: false, view: false, dash: false, print: false, school: false, bells: false, install: false, data: false, file: false, ...(openSec ? { sem: false, count: false, targetExam: false, [openSec]: true } : null) })
   const [canInstall, setCanInstall] = useState(() => !!window.__installPrompt)
   useEffect(() => {
     const on = () => setCanInstall(true)
@@ -120,6 +121,10 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
           </div>
         </Sec>
 
+        <Sec open={open} toggleSec={toggleSec} id="years" title="새 학기 · 지난 기록">
+          <YearsPanel data={data} setData={setData} today={today} setSnack={setSnack} onPast={onPast} onBegin={onBeginTerm} />
+        </Sec>
+
         <Sec open={open} toggleSec={toggleSec} id="count" title="차시 카운팅">
           <div style={{ padding: '0 0 16px', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
             <SwitchRow label="고사 후 1차시부터 다시" on={cfg.examReset} onClick={() => setCfg({ examReset: !cfg.examReset })} />
@@ -127,8 +132,8 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
               <span>차시 초기화 기준 고사</span>
               {exams.length ? (
                 <select
-                  value={cfg.examId ?? exams[0].id}
-                  onChange={e => setCfg({ examId: e.target.value === 'all' ? 'all' : Number(e.target.value) })}
+                  value={cfg.examId === 'all' || exams.some(e => e.id === cfg.examId) ? cfg.examId : exams[0].id}
+                  onChange={e => setCfg({ examId: e.target.value === 'all' ? 'all' : (exams.find(x => String(x.id) === e.target.value) || {}).id ?? null })}
                   style={uSelect}
                 >
                   {exams.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
@@ -150,7 +155,7 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
           <div style={{ paddingBottom: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
             <select aria-label="진도 목표 고사" value={cfg.targetExamId ?? ''}
               onChange={e => setCfg({ targetExamId: e.target.value || null })} style={uSelect}>
-              <option value="">{cfg.examReset && cfg.examId === 'all' ? '자동 (다가오는 고사)' : '자동 (초기화 이후 다음 고사)'}</option>
+              <option value="">자동 (다가오는 고사)</option>
               {exams.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
               <option value="semester">학기 말까지</option>
             </select>
@@ -351,14 +356,14 @@ export default function SettingsModal({ data, setData, computed, today, setSnack
           >
             개인정보처리방침
           </a>
-          <span style={{ fontSize: 12, color: FAINT }}>입력한 내용은 이 브라우저에만 저장됩니다.</span>
+          <span style={{ fontSize: 12, color: FAINT }}>입력한 내용은 이 브라우저에, 기기 연동을 켜면 내 구글 계정 온라인 공간에도 저장됩니다.</span>
         </div>
       </div>
 
       {confirmClear && (
         <Modal title="전체 내용 초기화" onClose={() => setConfirmClear(false)} width={400}>
           <div style={{ marginTop: 12, fontSize: 14, lineHeight: 1.7 }}>
-            시간표, 진도 기록, 일정, 차시별 내용, 모음의 링크·글이 모두 지워지고 최초 설정 화면으로 돌아갑니다.
+            시간표, 진도 기록, 일정, 차시별 내용, 모음의 링크·글, 보관한 지난 학기 기록이 모두 지워지고 최초 설정 화면으로 돌아갑니다.
           </div>
           <div style={{ marginTop: 10, fontSize: 12, color: FAINT, lineHeight: 1.7 }}>
             되돌릴 수 없습니다. 남겨둘 내용이 있다면 먼저 <b style={{ fontWeight: 600 }}>전체 데이터 저장(.json)</b>으로 백업하세요.

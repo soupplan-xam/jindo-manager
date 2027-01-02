@@ -4,6 +4,7 @@ import {
   EVENT_TYPES, toAppEvents,
   neisSearchSchools, neisSchedule, schoolYearRange, guessSemester,
 } from '../schools.js'
+import { termGuessed } from '../years.js'
 import Modal from './Modal.jsx'
 
 // 전국 학사일정 검색 — 학교를 찾아 그 학교 일정을 골라 넣는다.
@@ -13,7 +14,7 @@ import Modal from './Modal.jsx'
 // 이 앱에서는 일정이 곧 결손이므로 기본은 모두 고른 상태이고, 수업을 하는 행사만 빼면 된다.
 export default function SchoolCalendarModal({ data, setData, setSnack, onClose, onApplied }) {
   const [error, setError] = useState('')
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState((data.school && data.school.name) || '')
   const [level, setLevel] = useState(null)
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
@@ -54,7 +55,8 @@ export default function SchoolCalendarModal({ data, setData, setSnack, onClose, 
 
   const semStart = data.semStart
   const semEnd = data.semEnd
-  const hasSem = !!(semStart && semEnd && semStart < semEnd)
+  const hasSem = !!(semStart && semEnd && semStart < semEnd) && !termGuessed(data) // 어림잡은 기간이면 학사일정을 보고 다시 잡는다
+  const base = semStart || toISO(new Date()) // 이 날이 든 학년도를 찾는다
   const inSem = iso => !hasSem || (semStart <= iso && iso <= semEnd)
   // 이미 넣어 둔 일정인지 — 기간 일정(고사 3일 등)은 그 안의 날짜도 같은 일정으로 본다
   const already = useMemo(() => {
@@ -73,7 +75,7 @@ export default function SchoolCalendarModal({ data, setData, setSnack, onClose, 
     setGrade(0)
     try {
       // 학기가 걸친 학년도 전체(3.1~이듬해 2월 말)를 받아 온다 — 학기 밖 일정도 흐리게나마 보이도록
-      const { from, to } = schoolYearRange(hasSem ? semStart : toISO(new Date()))
+      const { from, to } = schoolYearRange(base)
       const evs = await neisSchedule(s, from, to)
       setEvents(evs)
       // 기본은 모두 고른 상태 — 빼는 편이 고르는 것보다 빠르다.
@@ -132,7 +134,7 @@ export default function SchoolCalendarModal({ data, setData, setSnack, onClose, 
     const prev = data.events
     // 학기 기간이 아직 없으면 학사일정을 기준으로 지금 학기의 시작·종료일을 함께 잡아 둔다.
     // 이어지는 확인 화면에서 사용자가 보고 고친다.
-    const sem = hasSem ? null : guessSemester(events, toISO(new Date()))
+    const sem = hasSem ? null : guessSemester(events, base)
     setData(d => ({
       ...d,
       events: [...d.events, ...evs],
@@ -144,7 +146,7 @@ export default function SchoolCalendarModal({ data, setData, setSnack, onClose, 
   }
 
   // 조회 기간은 학기가 걸친 학년도 전체
-  const yr = schoolYearRange(hasSem ? semStart : toISO(new Date()))
+  const yr = schoolYearRange(base)
   const period = yr.from.replace(/-/g, '.') + ' ~ ' + yr.to.replace(/-/g, '.')
 
   return (

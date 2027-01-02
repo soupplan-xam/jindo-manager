@@ -173,16 +173,14 @@ export function pickTargetExam(data, today = toISO(new Date())) {
   if (data.cfg.targetExamId === 'semester') return null
   const selected = exams.find(e => String(e.id) === String(data.cfg.targetExamId))
   if (selected) return selected
-  // 모든 고사마다 다시 세면: 아직 끝나지 않은 가장 가까운 고사
-  if (data.cfg.examReset && data.cfg.examId === 'all') return exams.find(e => e.end >= today) || null
-  const reset = data.cfg.examReset ? pickExam(data) : null
-  return exams.find(e => !reset || e.start > reset.end) || null
+  // 자동: 아직 끝나지 않은 가장 가까운 고사. 고사가 다 끝났으면 학기 말까지
+  return exams.find(e => e.end >= today) || null
 }
 
 export function progressFor(data, computed, cls, today) {
   const target = computed.exam
-  // 목표 고사 앞의 마지막 초기화 고사 뒤부터 센다
-  const resets = resetExams(data).filter(r => !target || r.end < target.start)
+  // 이미 지난 초기화 고사 뒤부터 목표 고사 앞까지 센다(아직 안 온 고사로 나누면 지금 진도가 0이 된다)
+  const resets = resetExams(data).filter(r => r.start <= today && (!target || r.end < target.start))
   const reset = resets[resets.length - 1] || null
   const list = (computed.perClass[cls] || []).filter(x =>
     (!reset || x.iso > reset.end) && (!target || x.iso < target.start))
@@ -204,9 +202,9 @@ function cancelEventFor(data, iso, p, cls) {
 //   | {cls:'', canceled, activity, place:'창체', reason} (매주 고정 시간)
 // 보강은 진도를 세지 않으므로 결손과 같이 차시를 쓰지 않는 칸(canceled)으로 두고 makeup 으로 구분한다.
 // perClass[cls] = [{iso, p, num}...] (결손 제외, 순서대로)
-export function compute(data) {
+export function compute(data, today = toISO(new Date())) {
   const sections = sectionsOf(data)
-  const exam = pickTargetExam(data)
+  const exam = pickTargetExam(data, today)
   const sessions = {}
   const perClass = {}
   const counters = {}
@@ -264,6 +262,8 @@ export function compute(data) {
 }
 
 // 목표차시는 따로 설정하지 않는다 — 지금 구간(고사 리셋 반영)의 마지막 차시가 곧 목표.
+// 고사 D-day — 시험을 보는 동안에는 D+1 대신 「시험 중」
+export const examDdayText = (exam, today) => (exam.start < today && today <= exam.end ? '시험 중' : ddayText(Math.round((fromISO(exam.start) - fromISO(today)) / 86400000)))
 // D-day 글자: D-3 · D-DAY · D+2
 export const ddayText = n => (n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : 'D+' + -n)
 // 직접 넣은 D-day — 오늘 이후(당일 포함) 가까운 순. [{ id, name, date, days }]
@@ -300,7 +300,8 @@ export function exportCSV(sessions) {
     .forEach(k => {
       const kv = k.split('|')
       const s = sessions[k]
-      lines.push([kv[0], kv[1], s.cls, s.activity ? s.place : s.makeup ? '보강' : s.perf ? '수행평가' : s.canceled ? '결손' : s.num].join(','))
+      const q = v => (/[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v)
+      lines.push([kv[0], kv[1], s.cls, s.activity ? s.place : s.makeup ? '보강' : s.perf ? '수행평가' : s.canceled ? '결손' : s.num].map(q).join(','))
     })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }))

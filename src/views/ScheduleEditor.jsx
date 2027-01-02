@@ -49,10 +49,9 @@ export default function ScheduleEditor({ data, setData, computed, setSnack, maxH
         const iso = toISO(d)
         if (dow >= 1 && dow <= 5) {
           for (let p = 1; p <= 7; p++) {
-            const cls = data.pattern[dow + '-' + p]
-            if (!cls) continue
-            const ex = computed.sessions[iso + '|' + p]
-            if (ex && ex.canceled) continue
+            const ex = computed.sessions[iso + '|' + p] // 그 날만의 교환·빈 칸까지 본 실제 수업
+            if (!ex || ex.canceled) continue
+            const cls = ex.cls
             lost[cls] = (lost[cls] || 0) + 1
           }
         }
@@ -71,10 +70,11 @@ export default function ScheduleEditor({ data, setData, computed, setSnack, maxH
   const remove = id => setData(d => ({ ...d, events: d.events.filter(e => e.id !== id) }))
 
   const sorted = data.events.slice().sort((a, b) => (a.start < b.start ? -1 : 1))
+  const firstYear = sorted.length ? fromISO(sorted[0].start).getFullYear() : 0
   const groups = []
   sorted.forEach(ev => {
     const d1 = fromISO(ev.start)
-    const label = d1.getMonth() + 1 + '월'
+    const label = (d1.getFullYear() !== firstYear ? d1.getFullYear() + '년 ' : '') + (d1.getMonth() + 1) + '월' // 이듬해 같은 달이 섞이지 않게
     let g = groups.find(x => x.label === label)
     if (!g) {
       g = { label, rows: [] }

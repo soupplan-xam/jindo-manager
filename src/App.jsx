@@ -24,12 +24,23 @@ import { Ic, BOWL } from './views/BuddyCard.jsx'
 import { createRoot } from 'react-dom/client'
 import Snackbar from './views/Snackbar.jsx'
 import useWindowWidth from './useWindowWidth.js'
+import useToday from './useToday.js'
 import useCloudSync from './useCloudSync.js'
+import PastView from './views/PastView.jsx'
+import { openArchive, startTerm, termGuessed, termLabel, termOf, nextTerm } from './years.js'
 import { SyncButton, SyncModal, SyncConflictModal } from './views/SyncPanel.jsx'
 
 export default function App() {
   const [data, setData] = useState(loadData)
-  useEffect(() => saveData(data), [data])
+  const saveFailed = useRef(false)
+  useEffect(() => {
+    try { saveData(data); saveFailed.current = false } catch (e) {
+      console.warn(e)
+      if (saveFailed.current) return // 글자마다 알리지 않는다
+      saveFailed.current = true
+      setSnack({ text: '이 브라우저에 저장하지 못했습니다(저장 공간이 꽉 찼을 수 있습니다). 설정 › 데이터에서 파일로 저장해 두세요.', kind: 'none', ms: 15000 })
+    }
+  }, [data])
   const sync = useCloudSync(data, setData)
   useNotifier(data)
   const [papers, setPapers] = useState(loadPapers)
@@ -114,10 +125,13 @@ export default function App() {
 
   const { isMobile, isCompact, width: winW, height: winH } = useWindowWidth()
   const [view, setView] = useState(() => (loadData().setupDone ? 'grid' : 'setup'))
-  const [weekOffset, setWeekOffset] = useState(0)
+  // 방학에 다음 학기를 미리 준비해 두었으면 학기 첫 주부터 보여 준다
+  const firstWeek = d => { const t = new Date(), s = d.semStart && fromISO(d.semStart); const mon = x => new Date(x.getFullYear(), x.getMonth(), x.getDate() - ((x.getDay() + 6) % 7) + (x.getDay() % 6 ? 0 : 7)); return s && s > t && Object.keys(d.pattern).length ? Math.max(0, Math.round((mon(s) - mon(t)) / 604800000)) : 0 }
+  const [weekOffset, setWeekOffset] = useState(() => firstWeek(data))
   const [importKind, setImportKind] = useState('timetable')
   const [stagger, setStagger] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false) // false | true | 처음 펼칠 칸 이름
+  const [past, setPast] = useState(null) // 보고 있는 지난 학기 기록 { title, data }
   const [schoolOpen, setSchoolOpen] = useState(false)
   // 처음 시작할 때 학사일정 넣는 길을 먼저 안내한다.
   // 이미 일정이 있거나 한 번 본 뒤라면 뜨지 않는다.
@@ -140,10 +154,10 @@ export default function App() {
   const [snack, setSnackState] = useState(null)
   const snackT = useRef()
 
-  const today = toISO(new Date())
+  const today = useToday()
   const todayD = fromISO(today)
   const todayLabel = todayD.getMonth() + 1 + '.' + todayD.getDate() + ' ' + DAYS[todayD.getDay()] + '요일'
-  const computed = useMemo(() => compute(data), [data])
+  const computed = useMemo(() => compute(data, today), [data, today])
 
   const patch = p => setData(d => ({ ...d, ...p }))
   const setSnack = sn => {
@@ -169,10 +183,12 @@ export default function App() {
 
   // 화면 전환: 진도표 · 달력 · 담임
   const urgent = urgentCount(papers, data, today) // 기한이 다 된 출결 서류 — 폰에서만 생긴다
-  const navBelow = winW < 1000 // 좁은 창에서는 메뉴가 위쪽 줄에 다 안 들어가 아래 줄로 내린다
+  const roomW = winW / (data.cfg.fontScale || 1) // 글씨를 키우면 들어갈 자리가 그만큼 줄어든다
+  const tight = roomW < 320
+  const navBelow = roomW < 1000 // 좁은 창에서는 메뉴가 위쪽 줄에 다 안 들어가 아래 줄로 내린다
   const NAV = [['grid', '진도표'], ['calendar', '달력'], ['perf', '수행'], ['homeroom', '담임'], ['overtime', '초근'], ['travel', '여비'], ['clips', '모음']]
   const nav = view !== 'setup' && data.setupDone ? (
-    <div role="tablist" aria-label="화면" style={{ display: 'flex', background: '#E8EBEF', borderRadius: 10, padding: 3, gap: 2, flex: isMobile ? 1 : 'none' }}>
+    <div role="tablist" aria-label="화면" style={{ display: 'flex', background: '#E8EBEF', borderRadius: 10, padding: 3, gap: 2, flex: isMobile ? 1 : 'none', flexWrap: tight ? 'wrap' : 'nowrap', minWidth: 0 }}>
       {NAV.map(([v, label]) => {
         const on = view === v || (v === 'grid' && view === 'import')
         return (
@@ -182,12 +198,12 @@ export default function App() {
             aria-selected={on}
             onClick={() => go(v)}
             style={{
-              flex: isMobile ? '1 1 auto' : 'none', border: 'none', borderRadius: 8, padding: isMobile ? (winW < 360 ? '6px 1px' : '6px 4px') : '6px 14px', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
+              flex: isMobile ? '1 1 auto' : 'none', border: 'none', borderRadius: 8, padding: isMobile ? (roomW < 360 ? '6px 1px' : '6px 4px') : '6px 14px', cursor: 'pointer', fontSize: 13, fontWeight: on ? 700 : 500, whiteSpace: 'nowrap',
               background: on ? '#FFFFFF' : 'transparent', color: on ? GREEN : SUB, boxShadow: on ? '0 1px 2px rgba(26,26,26,0.12)' : 'none',
               display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 5,
             }}
           >
-            {winW >= 1200 && <NavIcon v={v} />}
+            {roomW >= 1200 && <NavIcon v={v} />}
             {label}
             {v === 'homeroom' && urgent > 0 && <span role="img" aria-label={'기한이 다 된 출결 서류 ' + urgent + '건'} style={{ width: 6, height: 6, borderRadius: '50%', background: '#E03131', flex: 'none', marginLeft: -3, alignSelf: 'flex-start' }} />}
           </button>
@@ -212,13 +228,30 @@ export default function App() {
     </button>
   ) : null
 
+  // 지난 기록 보기 · 새 학기 시작(years.js)
+  const viewPast = a => {
+    try { setPast({ title: termLabel(a), data: openArchive(data, a.id) }); setSettingsOpen(false); setMealOpen(false); window.scrollTo(0, 0) } catch (e) {
+      console.warn(e)
+      setSnack({ text: '보관한 기록을 열지 못했습니다.', kind: 'none' })
+    }
+  }
+  const beginTerm = to => {
+    const prev = data
+    setData(d => startTerm(d, to, today))
+    setSettingsOpen(false)
+    setWeekOffset(0)
+    setView('setup')
+    setSnack({ text: termLabel(termOf(data, today)) + ' 기록을 보관했습니다. ' + termLabel(to) + ' 기간과 시간표를 확인해 주세요.', kind: 'all', prev, ms: 15000 })
+  }
+  const termOver = data.setupDone && data.semEnd && today > data.semEnd && data.ui.termHide !== data.semEnd
+
   const ctx = { data, patch, setData, computed, today, snack, setSnack, go, goImport, openSchools, weekOffset, setWeekOffset, stagger }
 
-  const setupReady = d => !!(d.semStart && d.semEnd && d.semStart < d.semEnd && Object.keys(d.pattern).length)
+  const setupReady = d => !!(d.semStart && d.semEnd && d.semStart < d.semEnd && (d.setupDone || Object.keys(d.pattern).length)) // 새 학년은 시간표가 나오기 전에도 쓴다
 
   const finishSetup = () => {
     patch({ setupDone: true })
-    setWeekOffset(0)
+    setWeekOffset(firstWeek(data))
     setStagger(true)
     setView('grid')
     setTimeout(() => setStagger(false), 1600)
@@ -235,6 +268,8 @@ export default function App() {
   // 인쇄할 때는 배율을 1로 돌려 인쇄 크기 설정과 겹치지 않게 한다.
   const fs = printing ? 1 : data.cfg.fontScale || 1
   const vh = fs === 1 ? '100vh' : 'calc(100vh / ' + fs + ')'
+
+  if (past) return <PastView past={past} today={today} zoom={fs} onClose={() => setPast(null)} />
 
   return (
     <div
@@ -254,7 +289,7 @@ export default function App() {
         data-print="hide"
         style={{
           width: '100%', maxWidth: 1320, margin: '0 auto ' + (isMobile ? 10 : fit ? 8 : 20) + 'px',
-          display: 'flex', alignItems: 'center', gap: isMobile ? 8 : 14, borderBottom: '1px solid #E1E5EA',
+          display: 'flex', alignItems: 'center', flexWrap: tight ? 'wrap' : 'nowrap', gap: isMobile ? 8 : 14, borderBottom: '1px solid #E1E5EA',
           paddingBottom: fit ? 8 : 12, flex: 'none', boxSizing: 'border-box', minWidth: 0,
         }}
       >
@@ -269,12 +304,12 @@ export default function App() {
           <span style={{ display: 'inline-block', width: 5, height: isMobile ? 16 : 22, borderRadius: 2, background: GREEN, flex: 'none' }} />
           진도계획표
         </div>
-        {view === 'setup' ? null : (
+        {view === 'setup' || tight ? null : (
           <div style={{ fontSize: isMobile ? 12 : 13, fontWeight: 500, color: SUB, whiteSpace: 'nowrap', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{todayLabel}</div>
         )}
         <div style={{ flex: 1 }} />
-        {/* 미니멀 모드 스위치 — 어디서든 바로 켜고 끈다 */}
-        <button
+        {/* 미니멀 모드 스위치 — 어디서든 바로 켜고 끈다(아주 좁은 폰의 수정 화면에서는 [완료]가 밀려나지 않게 뺀다) */}
+        {!(view === 'setup' && roomW < 360) && <button
           onClick={() => setData(d => ({ ...d, cfg: { ...d.cfg, minimal: !d.cfg.minimal } }))}
           title={data.cfg.minimal ? '미니멀 모드 끄기' : '미니멀 모드 켜기'}
           style={{
@@ -289,7 +324,7 @@ export default function App() {
               background: data.cfg.minimal ? '#FFFFFF' : '#B0B8C1', transition: 'left 150ms',
             }}
           />
-        </button>
+        </button>}
         {!navBelow && nav}
         {view !== 'setup' && (
           <button
@@ -338,6 +373,13 @@ export default function App() {
       </div>
 
       {navBelow && nav && <div data-print="hide" style={{ display: 'flex', marginBottom: 10, flex: 'none', gap: 4 }}>{nav}{isMobile && mealBtn}</div>}
+      {termOver && view !== 'setup' && (
+        <div data-print="hide" style={{ width: '100%', maxWidth: 1320, margin: '0 auto 10px', boxSizing: 'border-box', flex: 'none', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 14px', background: 'var(--accent-soft)', borderRadius: 10, padding: '9px 14px', fontSize: 13 }}>
+          <span style={{ flex: '1 1 180px' }}>{termLabel(termOf(data, today))}가 끝났습니다. 기록을 보관하고 {termLabel(nextTerm(termOf(data, today)))}를 시작할 수 있습니다.</span>
+          <button onClick={() => setSettingsOpen('years')} style={{ border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', fontSize: 13, fontWeight: 700, color: GREEN }}>새 학기 시작</button>
+          <button onClick={() => setData(d => ({ ...d, ui: { ...d.ui, termHide: d.semEnd } }))} style={{ border: 'none', background: 'none', padding: '4px 0', cursor: 'pointer', fontSize: 13, color: SUB }}>나중에</button>
+        </div>
+      )}
       <div style={{ flex: fit ? 1 : undefined, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: fit ? 'auto' : undefined }}>
         {view === 'grid' && <GridView {...ctx} fit={fit} />}
         {view === 'import' && <ImportView {...ctx} kind={importKind} />}
@@ -366,6 +408,9 @@ export default function App() {
           onClose={() => setSettingsOpen(false)}
           onResetSetup={() => go('setup')}
           onImport={goImport}
+          openSec={typeof settingsOpen === 'string' ? settingsOpen : ''}
+          onPast={viewPast}
+          onBeginTerm={beginTerm}
           onSchools={() => { setSettingsOpen(false); openSchools() }}
         />
       )}
@@ -381,7 +426,7 @@ export default function App() {
           setData={setData}
           setSnack={setSnack}
           onClose={() => setSchoolOpen(false)}
-          onApplied={() => { if (!data.setupDone) setSetupGuideOpen(true) }}
+          onApplied={() => { if (!data.setupDone || termGuessed(data)) setSetupGuideOpen(true) }}
         />
       )}
       {setupGuideOpen && (

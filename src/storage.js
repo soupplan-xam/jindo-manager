@@ -40,6 +40,7 @@ export const defaultData = () => ({
   fixed: {}, // {'요일-교시': '창체'} 매주 고정 시간 — 반이 아니고 진도를 세지 않는다(창체·동아리 등). 칸 메모만 붙인다
   makeups: {}, // {'iso|p': {place}} 보강 — 반이 아니라 장소로 적고, 진도를 세지 않는다
   // mealCfg(급식 캐릭터 설정)·memoPad(메모장 글)는 쓸 때 생긴다 — buddy.js
+  // archives(지난 학기 기록)·semGuess(어림잡은 학기 기간)도 새 학기를 시작할 때 생긴다 — years.js
   memos: {}, // 구버전 칸별 메모 — 로드 시 contents로 이관됨
   cfg: {
     examReset: false,
@@ -67,7 +68,7 @@ export const defaultData = () => ({
 })
 
 // 저장본에 없는 필드는 기본값으로 채운다 — 예전 버전 파일도 그대로 열린다.
-function normalize(d) {
+function normalize(d, today = toISO(new Date())) {
   const base = defaultData()
   const out = {
     ...base,
@@ -88,10 +89,11 @@ function normalize(d) {
   out.bellSets = Array.isArray(d.bellSets) ? d.bellSets.filter(x => x && x.id && Array.isArray(x.bells)) : []
   out.bellByDate = d.bellByDate && typeof d.bellByDate === 'object' ? d.bellByDate : {}
   out.travelCfg = d.travelCfg && typeof d.travelCfg === 'object' ? d.travelCfg : {}
+  if (d.archives !== undefined) out.archives = (Array.isArray(d.archives) ? d.archives : []).filter(a => a && a.id && typeof a.z === 'string') // 지난 학기 기록 — years.js
   const ot = d.overtime || {}
   out.overtime = { plans: Array.isArray(ot.plans) ? ot.plans : [], logs: ot.logs && typeof ot.logs === 'object' ? ot.logs : {}, workDays: ot.workDays && typeof ot.workDays === 'object' ? ot.workDays : {}, cfg: { ...DEFAULT_OT, ...(ot.cfg || {}) } }
   out.homeroom.docs = { ...DEFAULT_DOCS, ...((d.homeroom || {}).docs || {}) }
-  return migratePerf(migrateContents(migrateMemos(out)))
+  return migratePerf(migrateContents(migrateMemos(out), today))
 }
 
 // 예전 방식 보강(반으로 넣고 extraKind=makeup)을 장소 보강으로 옮긴다.
@@ -141,7 +143,7 @@ function migrateMakeups(d) {
 // 구간 없이 하나로 적던 차시 내용을 구간별로 옮긴다.
 // 어느 구간 내용이었는지 알 수 없으므로, 이미 시작된 구간(오늘 이전에 시작)마다 같은 내용을 복사해 두고
 // 앞으로 올 구간은 비워 둔다. 구간에 이미 적힌 내용이 있으면 그것을 남긴다.
-function migrateContents(d, today = toISO(new Date())) {
+function migrateContents(d, today) {
   const subjs = Object.keys(d.contents || {})
   if (!subjs.length) return d
   const secs = sectionsOf(d).filter((s, i) => i === 0 || s.start <= today)
@@ -175,17 +177,25 @@ function migrateMemos(d) {
 }
 
 export function loadData() {
+  let raw = null
   try {
-    const raw = localStorage.getItem(KEY)
+    raw = localStorage.getItem(KEY)
     if (!raw) return defaultData()
     return normalize(JSON.parse(raw))
-  } catch {
+  } catch (e) {
+    // 읽지 못한 원본을 빈 내용으로 덮어쓰기 전에 한 벌 남겨 둔다
+    console.warn('저장된 내용을 읽지 못했습니다', e)
+    try { if (raw) localStorage.setItem('jindo.data.broken', raw) } catch { /* 무시 */ }
     return defaultData()
   }
 }
 
 export function saveData(data) {
   localStorage.setItem(KEY, JSON.stringify(data))
+}
+// 위젯·캐릭터 창 — 저장 공간이 꽉 차도 창이 죽지 않게(알림은 본 창이 한다)
+export function saveQuiet(data) {
+  try { saveData(data) } catch (e) { console.warn(e) }
 }
 
 // 전체 데이터를 파일로 내보낸다. API 키는 담지 않는다 — 파일을 주고받아도 키가 새지 않도록.
@@ -199,12 +209,12 @@ export function exportJSON(data, today) {
 }
 
 // 내보낸 파일({app,version,data})과 data 객체만 담긴 파일 둘 다 받는다
-export function coerceData(parsed) {
+export function coerceData(parsed, today) {
   const d = parsed && parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed
   if (!d || typeof d !== 'object' || !Array.isArray(d.classes) || typeof d.pattern !== 'object') {
     throw new Error('진도매니저 데이터 파일이 아닙니다.')
   }
-  return normalize(d)
+  return normalize(d, today)
 }
 
 export async function importJSON(file) {

@@ -7,12 +7,12 @@ import useWindowWidth from '../useWindowWidth.js'
 
 // 초과근무 — 방과후 계획서를 올리면 그 날들의 방과후 끝나는 시각으로 자동 계산하고,
 // 야근한 날은 퇴근 시각을 직접 넣는다. 한 달 합계와 CSV 내보내기.
-export default function OvertimeView({ data, setData, setSnack }) {
+export default function OvertimeView({ data, setData, setSnack, at }) {
   const { isMobile } = useWindowWidth()
   const ot = data.overtime || defaultOvertime()
   const cfg = { ...DEFAULT_OT, ...(ot.cfg || {}) }
   const setOt = fn => setData(d => ({ ...d, overtime: fn(d.overtime || defaultOvertime()) }))
-  const now = new Date()
+  const now = at || new Date()
   const [ym, setYm] = useState({ y: now.getFullYear(), m: now.getMonth() })
   const [edit, setEdit] = useState(null) // 고치는 중인 방과후 초안
   const [busy, setBusy] = useState(false)
@@ -307,6 +307,7 @@ export default function OvertimeView({ data, setData, setSnack }) {
                 </div>
               )}
             </div>
+            {rate > 0 && !cfg.rate && ym.y !== RATE_YEAR && <div style={{ marginTop: 8, fontSize: 12, color: WARN, lineHeight: 1.5 }}>{RATE_YEAR}년 단가로 어림한 금액입니다. {ym.y}년 단가를 알면 계산 기준에 직접 넣어 주세요.</div>}
             {!rate && <button type="button" onClick={() => setCfgOpen(true)} style={{ ...link, color: GREEN, fontWeight: 700, marginTop: 8 }}>계산 기준에서 호봉을 넣으면 예상 수당이 나옵니다</button>}
           </div>
           {/* 다음 인정 단위까지 — 눈에 잘 띄게 */}

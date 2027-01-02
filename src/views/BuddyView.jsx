@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { loadData, saveData } from '../storage.js'
+import { loadData, saveQuiet } from '../storage.js'
 import { applyTheme } from '../theme.js'
 import { applyFont } from '../fonts.js'
 import BuddyCard from './BuddyCard.jsx'
@@ -16,7 +16,7 @@ const Z = Math.min(1.6, Math.max(0.7, Number(new URLSearchParams(typeof location
 
 export default function BuddyView() {
   const [data, setDataState] = useState(loadData)
-  const setData = fn => setDataState(d => { const n = typeof fn === 'function' ? fn(d) : fn; if (n !== d) saveData(n); return n })
+  const setData = fn => setDataState(d => { const n = typeof fn === 'function' ? fn(d) : fn; if (n !== d) saveQuiet(n); return n })
   useEffect(() => {
     const on = e => { if (!e.key || e.key === 'jindo.data.v1') setDataState(loadData()) }
     window.addEventListener('storage', on)
